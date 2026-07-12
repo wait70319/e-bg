@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>違停通報產生器</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%231B1D21'/%3E%3Ccircle cx='50' cy='50' r='36' fill='none' stroke='%23E14B4B' stroke-width='10'/%3E%3Cline x1='24' y1='24' x2='76' y2='76' stroke='%23E14B4B' stroke-width='10' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 6 L88 20 L88 48 C88 74 70 90 50 96 C30 90 12 74 12 48 L12 20 Z' fill='%232FAE60' stroke='%231C7A45' stroke-width='4'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -55,6 +55,9 @@
     display:flex;
     align-items:center;
     gap:8px;
+  }
+  header h1 .logo-shield{
+    flex-shrink:0;
   }
   header h1 .badge{
     font-family:var(--mono);
@@ -329,7 +332,7 @@
 <body>
   <div class="hazard"></div>
   <header>
-    <h1>🚫 違停通報產生器 <span class="badge">BETA</span></h1>
+    <h1><svg class="logo-shield" viewBox="0 0 100 100" width="26" height="26" aria-hidden="true"><path d="M50 6 L88 20 L88 48 C88 74 70 90 50 96 C30 90 12 74 12 48 L12 20 Z" fill="#2FAE60" stroke="#1C7A45" stroke-width="4"/></svg> 違停通報產生器 <span class="badge">BETA</span></h1>
     <p>輸入地址與違規項目，自動組成通報簡訊內容</p>
   </header>
 
