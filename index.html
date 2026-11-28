@@ -1,782 +1,1149 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1B1D21">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>違停通報產生器</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 6 L88 20 L88 48 C88 74 70 90 50 96 C30 90 12 74 12 48 L12 20 Z' fill='%232FAE60' stroke='%231C7A45' stroke-width='4'/%3E%3C/svg%3E">
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>違停熱點快速通報助手</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<!-- SheetJS：支援匯入 .xlsx / .xls / .csv -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+
 <style>
-  :root{
-    --bg:#1B1D21;
-    --surface:#24272C;
-    --surface-2:#2C2F35;
-    --border:#383C43;
-    --yellow:#F5B700;
-    --orange:#FF6A39;
-    --red:#E14B4B;
-    --green:#4CAF7D;
-    --text:#EDEEF0;
-    --text-muted:#9AA0A8;
-    --sans:'Noto Sans TC', -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
-    --mono:'Roboto Mono', ui-monospace, SFMono-Regular, monospace;
-  }
-  *{box-sizing:border-box;}
-  html,body{margin:0;padding:0;}
-  body{
-    background:var(--bg);
-    color:var(--text);
-    font-family:var(--sans);
-    min-height:100vh;
-    padding-bottom:40px;
-    -webkit-tap-highlight-color:transparent;
-  }
-  .hazard{
-    height:8px;
-    width:100%;
-    background:repeating-linear-gradient(135deg, var(--yellow) 0 14px, #1B1D21 14px 28px);
-    opacity:.9;
-  }
-  header{
-    max-width:480px;
-    margin:0 auto;
-    padding:22px 20px 4px;
-  }
-  header h1{
-    font-size:22px;
-    font-weight:900;
-    margin:0 0 4px;
-    letter-spacing:.5px;
-    display:flex;
-    align-items:center;
-    gap:8px;
-  }
-  header h1 .logo-shield{
-    flex-shrink:0;
-  }
-  header h1 .badge{
-    font-family:var(--mono);
-    font-size:11px;
-    font-weight:700;
-    color:var(--bg);
-    background:var(--yellow);
-    padding:2px 6px;
-    border-radius:3px;
-    letter-spacing:0;
-  }
-  header p{
-    margin:0;
-    font-size:13px;
-    color:var(--text-muted);
-  }
-  main{
-    max-width:480px;
-    margin:0 auto;
-    padding:14px 20px 0;
-    display:flex;
-    flex-direction:column;
-    gap:14px;
-  }
-  .card{
-    background:var(--surface);
-    border:1px solid var(--border);
-    border-radius:14px;
-    padding:16px;
-  }
-  .card-title{
-    font-size:13px;
-    font-weight:700;
-    color:var(--text-muted);
-    letter-spacing:1px;
-    text-transform:uppercase;
-    margin:0 0 12px;
-    display:flex;
-    align-items:center;
-    gap:6px;
-  }
-  .field{margin-bottom:12px;}
-  .field:last-child{margin-bottom:0;}
-  .field label{
-    display:block;
-    font-size:12.5px;
-    color:var(--text-muted);
-    margin-bottom:6px;
-  }
-  input[type=text], input[type=tel], textarea{
-    width:100%;
-    background:var(--surface-2);
-    border:1px solid var(--border);
-    color:var(--text);
-    border-radius:9px;
-    padding:11px 12px;
-    font-size:15px;
-    font-family:var(--sans);
-    outline:none;
-    transition:border-color .15s;
-  }
-  input[type=text]:focus, input[type=tel]:focus, textarea:focus{
-    border-color:var(--yellow);
-  }
-  .btn-row{
-    display:flex;
-    gap:8px;
-    margin-top:8px;
-    flex-wrap:wrap;
-  }
-  .btn-chip{
-    flex:1 1 auto;
-    background:var(--surface-2);
-    border:1px solid var(--border);
-    color:var(--text);
-    font-family:var(--sans);
-    font-size:12.5px;
-    font-weight:500;
-    padding:8px 10px;
-    border-radius:8px;
-    cursor:pointer;
-    white-space:nowrap;
-    transition:transform .08s, border-color .15s;
-  }
-  .btn-chip:active{transform:scale(.96);}
-  .btn-chip.star:active{border-color:var(--yellow);}
-  .btn-chip.danger{color:var(--red); border-color:rgba(225,75,75,.35);}
-  select{
-    width:100%;
-    background:var(--surface-2);
-    border:1px solid var(--border);
-    color:var(--text);
-    border-radius:9px;
-    padding:11px 12px;
-    font-size:14px;
-    font-family:var(--sans);
-    outline:none;
-    transition:border-color .15s;
-  }
-  select:focus{border-color:var(--yellow);}
-  select:disabled{opacity:.5;}
-  .fav-actions .btn-chip{padding:6px 8px; font-size:11.5px;}
-  .empty{
-    color:var(--text-muted);
-    font-size:13px;
-    margin:0;
-    padding:6px 0;
-  }
-  .chip-group{
-    display:flex;
-    flex-wrap:wrap;
-    gap:8px;
-  }
-  .chip{
-    background:var(--surface-2);
-    border:1px solid var(--border);
-    color:var(--text);
-    font-family:var(--sans);
-    font-size:13.5px;
-    padding:9px 13px;
-    border-radius:20px;
-    cursor:pointer;
-    transition:all .12s;
-  }
-  .chip.active{
-    background:var(--yellow);
-    border-color:var(--yellow);
-    color:#221900;
-    font-weight:700;
-  }
-  .chip-custom.active{
-    background:var(--orange);
-    border-color:var(--orange);
-    color:#2a1200;
-  }
-  .custom-input{margin-top:10px;}
-  .hidden{display:none !important;}
-  .ticket{
-    background:var(--surface);
-    border:1px dashed var(--border);
-    position:relative;
-    overflow:hidden;
-  }
-  .ticket::before{
-    content:"";
-    position:absolute;
-    top:0; left:0; right:0;
-    height:3px;
-    background:repeating-linear-gradient(90deg, var(--yellow) 0 10px, transparent 10px 20px);
-  }
-  .ticket-stamp{
-    font-family:var(--mono);
-    font-size:11px;
-    color:var(--text-muted);
-    margin-bottom:10px;
-    letter-spacing:.5px;
-  }
-  #output{
-    font-family:var(--mono);
-    font-size:14.5px;
-    line-height:1.6;
-    min-height:64px;
-    resize:vertical;
-  }
-  .ticket .btn-row{margin-top:12px;}
-  .btn-primary{
-    flex:1 1 auto;
-    background:var(--yellow);
-    color:#221900;
-    border:none;
-    font-family:var(--sans);
-    font-weight:700;
-    font-size:14px;
-    padding:12px 14px;
-    border-radius:9px;
-    cursor:pointer;
-    transition:transform .08s, filter .15s;
-  }
-  .btn-primary:active{transform:scale(.97);}
-  .btn-secondary{
-    flex:1 1 auto;
-    background:transparent;
-    color:var(--text);
-    border:1px solid var(--border);
-    font-family:var(--sans);
-    font-weight:600;
-    font-size:14px;
-    padding:12px 14px;
-    border-radius:9px;
-    cursor:pointer;
-    transition:transform .08s, border-color .15s;
-  }
-  .btn-secondary:active{transform:scale(.97); border-color:var(--yellow);}
-  details.import-paste{
-    margin-top:10px;
-  }
-  details.import-paste summary{
-    cursor:pointer;
-    font-size:12px;
-    color:var(--text-muted);
-    list-style:none;
-  }
-  details.import-paste summary::-webkit-details-marker{display:none;}
-  details.import-paste summary::before{content:"▸ ";}
-  details.import-paste[open] summary::before{content:"▾ ";}
-  .import-paste-body{margin-top:8px;}
-  .import-paste-body textarea{font-family:var(--mono); font-size:12.5px;}
-  details.settings{
-    background:var(--surface);
-    border:1px solid var(--border);
-    border-radius:14px;
-    padding:0 16px;
-  }
-  details.settings summary{
-    list-style:none;
-    cursor:pointer;
-    padding:16px 0;
-    font-size:13px;
-    font-weight:700;
-    color:var(--text-muted);
-    letter-spacing:1px;
-    text-transform:uppercase;
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-  }
-  details.settings summary::-webkit-details-marker{display:none;}
-  details.settings summary::after{
-    content:"▾";
-    transition:transform .15s;
-    color:var(--text-muted);
-  }
-  details.settings[open] summary::after{transform:rotate(180deg);}
-  details.settings .settings-body{padding-bottom:16px;}
-  .hint{
-    font-size:11.5px;
-    color:var(--text-muted);
-    margin:6px 0 0;
-    line-height:1.5;
-  }
-  #toast{
-    position:fixed;
-    left:50%;
-    bottom:28px;
-    transform:translateX(-50%) translateY(20px);
-    background:var(--surface-2);
-    border:1px solid var(--border);
-    color:var(--text);
-    font-size:13px;
-    padding:10px 18px;
-    border-radius:20px;
-    opacity:0;
-    pointer-events:none;
-    transition:opacity .2s, transform .2s;
-    z-index:50;
-    white-space:nowrap;
-  }
-  #toast.show{
-    opacity:1;
-    transform:translateX(-50%) translateY(0);
-  }
-  footer{
-    max-width:480px;
-    margin:20px auto 0;
-    padding:0 20px;
-    text-align:center;
-    color:var(--text-muted);
-    font-size:11px;
-  }
+:root {
+  --bg: #F1F5F9;
+  --surface: #FFFFFF;
+  --surface-sub: #F8FAFC;
+  --border: #E2E8F0;
+  --border-strong: #CBD5E1;
+
+  /* 市政執法高對比配色 */
+  --navy: #1E3A8A;
+  --navy-hover: #172554;
+  --navy-bg: #EFF6FF;
+  --navy-bd: #BFDBFE;
+
+  --amber: #D97706;
+  --amber-bg: #FFFBEB;
+  --amber-bd: #FDE68A;
+
+  --ok: #059669;
+  --ok-bg: #ECFDF5;
+  --ok-bd: #A7F3D0;
+
+  --danger: #DC2626;
+  --danger-bg: #FEF2F2;
+
+  --text: #0F172A;
+  --text-sub: #475569;
+  --text-muted: #94A3B8;
+
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+  --shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 頂部導覽列 */
+.topbar {
+  background: var(--navy);
+  color: #FFFFFF;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.18);
+}
+.topbar-inner {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+  color: #FFF;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 18px;
+  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.4);
+}
+.brand-title {
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+}
+.brand-sub {
+  font-size: 11px;
+  opacity: 0.8;
+  font-family: var(--mono);
+}
+
+/* 匯入 Excel 按鈕 */
+.btn-import {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #FFF;
+  padding: 8px 13px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.15s;
+  white-space: nowrap;
+}
+.btn-import:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 18px 16px 0;
+}
+
+/* 卡片樣式 */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  gap: 8px;
+}
+.step-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--text);
+}
+.step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--navy-bg);
+  color: var(--navy);
+  border: 1px solid var(--navy-bd);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+.count-pill {
+  font-size: 12px;
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--text-sub);
+  background: var(--surface-sub);
+  border: 1px solid var(--border);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+/* ── 可搜尋下拉選單 (Searchable Combobox) ── */
+.combo-wrap {
+  position: relative;
+}
+.combo-input-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.combo-input {
+  width: 100%;
+  height: 48px;
+  padding: 0 74px 0 40px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+  font-family: var(--sans);
+  font-weight: 600;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.combo-input:focus {
+  border-color: var(--navy);
+  box-shadow: 0 0 0 3.5px rgba(30, 58, 138, 0.12);
+}
+.combo-icon-search {
+  position: absolute;
+  left: 13px;
+  color: var(--text-muted);
+  pointer-events: none;
+  display: flex;
+}
+.combo-controls {
+  position: absolute;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.combo-btn {
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  color: var(--text-sub);
+  border-radius: 8px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  transition: background 0.15s;
+}
+.combo-btn:hover {
+  background: var(--surface-sub);
+  color: var(--text);
+}
+
+/* 下拉清單面板 */
+.combo-dropdown {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 290px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: 0 16px 36px -6px rgba(15, 23, 42, 0.18);
+  z-index: 50;
+  padding: 6px;
+}
+.combo-dropdown.open {
+  display: block;
+  animation: dropFade 0.16s ease;
+}
+@keyframes dropFade {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.combo-item {
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  transition: background 0.1s;
+}
+.combo-item:hover, .combo-item.active {
+  background: var(--navy-bg);
+}
+.combo-item-main {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+.combo-item-sub {
+  font-size: 12px;
+  color: var(--text-sub);
+  margin-top: 2px;
+}
+.combo-item mark {
+  background: #FEF08A;
+  color: #854D0E;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+.combo-empty {
+  padding: 18px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* 已選熱點資訊卡 */
+.selected-spot-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--navy-bg);
+  border: 1px solid var(--navy-bd);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.selected-spot-box.empty {
+  background: var(--surface-sub);
+  border: 1px dashed var(--border-strong);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.spot-name {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--navy);
+}
+.spot-addr {
+  font-size: 13px;
+  color: var(--text-sub);
+  margin-top: 2px;
+}
+.map-link {
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: #FFF;
+  border: 1px solid var(--navy-bd);
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.map-link:hover {
+  background: var(--navy);
+  color: #FFF;
+}
+
+/* 違停樣態快捷標籤膠囊 */
+.tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.viol-chip {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-sub);
+  color: var(--text-sub);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+  user-select: none;
+}
+.viol-chip:hover {
+  border-color: var(--amber);
+  color: var(--text);
+}
+.viol-chip.selected {
+  background: var(--amber-bg);
+  border-color: var(--amber);
+  color: #92400E;
+  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.15);
+}
+
+/* 補充資訊網格 */
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-sub);
+}
+.text-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+  font-family: var(--sans);
+  font-weight: 600;
+  outline: none;
+}
+.text-input:focus {
+  border-color: var(--navy);
+}
+.plate-input {
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* 通報結果預覽區 */
+.output-card {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+  border: 1.5px solid var(--navy-bd);
+}
+.preview-textarea {
+  width: 100%;
+  min-height: 125px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: #FFFFFF;
+  color: var(--text);
+  font-size: 15px;
+  font-family: var(--sans);
+  line-height: 1.65;
+  resize: vertical;
+  outline: none;
+}
+.preview-textarea:focus {
+  border-color: var(--navy);
+}
+
+.action-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.btn-copy {
+  height: 48px;
+  border-radius: 12px;
+  border: none;
+  background: var(--navy);
+  color: #FFF;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 6px 16px -4px rgba(30, 58, 138, 0.35);
+  transition: background 0.15s, transform 0.1s;
+}
+.btn-copy:hover { background: var(--navy-hover); }
+.btn-copy:active { transform: scale(0.99); }
+.btn-copy.copied { background: var(--ok); }
+
+.btn-reset {
+  height: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-sub);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-reset:hover { background: var(--surface-sub); color: var(--text); }
+
+/* 狀態通知橫幅 */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: #0F172A;
+  color: #FFF;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.25s ease;
+  z-index: 100;
+  white-space: nowrap;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.footer-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 4px 4px 16px;
+}
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--text-sub);
+  text-decoration: underline;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+@media (max-width: 560px) {
+  .detail-grid, .action-row { grid-template-columns: 1fr; }
+}
 </style>
 </head>
 <body>
-  <div class="hazard"></div>
-  <header>
-    <h1><svg class="logo-shield" viewBox="0 0 100 100" width="26" height="26" aria-hidden="true"><path d="M50 6 L88 20 L88 48 C88 74 70 90 50 96 C30 90 12 74 12 48 L12 20 Z" fill="#2FAE60" stroke="#1C7A45" stroke-width="4"/></svg> 違停通報產生器 <span class="badge">BETA</span></h1>
-    <p>輸入地址與違規項目，自動組成通報簡訊內容</p>
-  </header>
 
-  <main>
-    <!-- 地址 -->
-    <section class="card">
-      <p class="card-title">📍 地址</p>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-badge">違</div>
+      <div>
+        <div class="brand-title">違停熱點快速通報</div>
+        <div class="brand-sub" id="dataSourceLabel">已載入內建熱點清單</div>
+      </div>
+    </div>
+    <div>
+      <button class="btn-import" onclick="document.getElementById('excelInput').click()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <span>匯入 Excel</span>
+      </button>
+      <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" style="display:none;">
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- 步驟 1：熱點選擇（可搜尋＋下拉） -->
+  <section class="card">
+    <div class="card-header">
+      <div class="step-title">
+        <span class="step-num">1</span>
+        <span>選擇或搜尋違停熱點（店名 / 路名 / 門牌）</span>
+      </div>
+      <span class="count-pill" id="spotCountPill">0 筆</span>
+    </div>
+
+    <div class="combo-wrap" id="spotCombo">
+      <div class="combo-input-box">
+        <span class="combo-icon-search">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </span>
+        <input
+          type="text"
+          id="spotSearchInput"
+          class="combo-input"
+          placeholder="輸入關鍵字搜尋（如：大同街、全家、沙田路）或點右側展開…"
+          autocomplete="off"
+        >
+        <div class="combo-controls">
+          <button type="button" class="combo-btn" id="clearSpotBtn" title="清除搜尋" style="display:none;">✕</button>
+          <button type="button" class="combo-btn" id="toggleSpotBtn" title="展開全部選單">▼</button>
+        </div>
+      </div>
+      <div class="combo-dropdown" id="spotDropdown"></div>
+    </div>
+
+    <!-- 已選取熱點顯示卡 -->
+    <div id="selectedSpotBox" class="selected-spot-box empty">
+      尚未選取熱點，請從上方搜尋或下拉清單選擇地點
+    </div>
+  </section>
+
+  <!-- 步驟 2：違停樣態選擇（可搜尋＋下拉＋快捷多選） -->
+  <section class="card">
+    <div class="card-header">
+      <div class="step-title">
+        <span class="step-num">2</span>
+        <span>選擇違停樣態與現場狀況（可複選）</span>
+      </div>
+      <span class="count-pill" id="violCountPill">0 項</span>
+    </div>
+
+    <div class="combo-wrap" id="violCombo">
+      <div class="combo-input-box">
+        <span class="combo-icon-search">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </span>
+        <input
+          type="text"
+          id="violSearchInput"
+          class="combo-input"
+          placeholder="搜尋違停類型（如：併排、人行道、公車、轉角）或點右側展開…"
+          autocomplete="off"
+        >
+        <div class="combo-controls">
+          <button type="button" class="combo-btn" id="clearViolBtn" title="清除搜尋" style="display:none;">✕</button>
+          <button type="button" class="combo-btn" id="toggleViolBtn" title="展開違停清單">▼</button>
+        </div>
+      </div>
+      <div class="combo-dropdown" id="violDropdown"></div>
+    </div>
+
+    <!-- 快捷點選膠囊列 -->
+    <div class="tag-cloud" id="violTagCloud"></div>
+  </section>
+
+  <!-- 步驟 3：時間與車牌補充 -->
+  <section class="card">
+    <div class="card-header">
+      <div class="step-title">
+        <span class="step-num">3</span>
+        <span>現場時間與車輛資訊（選填）</span>
+      </div>
+      <button type="button" class="link-btn" onclick="updateNowTime()">更新為現在時間</button>
+    </div>
+
+    <div class="detail-grid">
       <div class="field">
-        <label for="addr1">地址一</label>
-        <input type="text" id="addr1" placeholder="例：433臺中市沙鹿區興安里沙田路53之5號">
-        <div class="btn-row">
-          <button type="button" class="btn-chip" onclick="pasteAddr(1)">📋 貼上</button>
-          <button type="button" class="btn-chip" onclick="openMaps(1)">🗺️ 地圖</button>
-          <button type="button" class="btn-chip star" onclick="addFavorite(1)">★ 加入常用</button>
-        </div>
+        <label>發現時間</label>
+        <input type="text" id="timeInput" class="text-input" style="font-family:var(--mono);">
       </div>
       <div class="field">
-        <label for="addr2">地址二（範圍結尾，選填）</label>
-        <input type="text" id="addr2" placeholder="例：433臺中市沙鹿區興安里沙田路57-6號">
-        <div class="btn-row">
-          <button type="button" class="btn-chip" onclick="pasteAddr(2)">📋 貼上</button>
-          <button type="button" class="btn-chip" onclick="openMaps(2)">🗺️ 地圖</button>
-          <button type="button" class="btn-chip star" onclick="addFavorite(2)">★ 加入常用</button>
-        </div>
-        <p class="hint">從 Google 地圖分享地址時，長按地圖上的位置並選「複製地址」，再回來點「貼上」即可帶入。</p>
+        <label>車牌號碼 / 車輛特徵</label>
+        <input type="text" id="plateInput" class="text-input plate-input" placeholder="例如：ABC-1234 白色休旅車">
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- 常用地址 -->
-    <section class="card">
-      <p class="card-title">⭐ 常用地址</p>
-      <div class="field">
-        <label for="favSelect">選擇常用地址</label>
-        <select id="favSelect"></select>
+  <!-- 步驟 4：一鍵複製通報文案 -->
+  <section class="card output-card">
+    <div class="card-header">
+      <div class="step-title">
+        <span class="step-num">4</span>
+        <span>通報內容預覽（可直接編輯）</span>
       </div>
-      <div class="btn-row">
-        <button type="button" class="btn-chip" onclick="fillFromSelect(1)">填入地址一</button>
-        <button type="button" class="btn-chip" onclick="fillFromSelect(2)">填入地址二</button>
-      </div>
-      <div class="btn-row">
-        <button type="button" class="btn-chip" onclick="editSelectedAlias()">✏️ 編輯簡稱</button>
-        <button type="button" class="btn-chip danger" onclick="removeSelected()">🗑 刪除</button>
-      </div>
-      <div class="btn-row" style="margin-top:12px;">
-        <button type="button" class="btn-chip" onclick="exportFavorites()">⬇️ 匯出清單</button>
-        <button type="button" class="btn-chip" onclick="document.getElementById('importFileInput').click()">⬆️ 匯入檔案</button>
-      </div>
-      <input type="file" id="importFileInput" accept="application/json,.json" class="hidden" onchange="handleImportFile(event)">
-      <details class="import-paste">
-        <summary>或貼上先前匯出的內容匯入</summary>
-        <div class="import-paste-body">
-          <textarea id="importPasteArea" rows="3" placeholder="貼上先前匯出的 JSON 內容"></textarea>
-          <div class="btn-row">
-            <button type="button" class="btn-secondary" onclick="importFromPaste()">匯入</button>
-          </div>
-        </div>
-      </details>
-    </section>
+    </div>
 
-    <!-- 違規項目 -->
-    <section class="card">
-      <p class="card-title">🚧 違規項目</p>
-      <div class="chip-group" id="violationChips"></div>
-      <input type="text" id="customViolation" class="custom-input hidden" placeholder="輸入自訂違規內容">
-    </section>
+    <textarea id="outputText" class="preview-textarea" placeholder="選取熱點與違停樣態後，系統將自動產生完整通報文字…"></textarea>
 
-    <!-- 輸出 -->
-    <section class="card ticket">
-      <p class="card-title">📋 輸出內容</p>
-      <p class="ticket-stamp" id="stamp">尚未產生</p>
-      <textarea id="output" readonly rows="3" placeholder="填寫地址與違規項目後，這裡會自動組成通報文字"></textarea>
-      <div class="btn-row">
-        <button type="button" class="btn-secondary" onclick="copyOutput()">複製文字</button>
-        <button type="button" class="btn-primary" onclick="sendSms()">📨 傳送簡訊</button>
-      </div>
-    </section>
+    <div class="action-row">
+      <button type="button" class="btn-copy" id="copyBtn" onclick="copyReport()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        <span id="copyBtnText">一鍵複製通報內容</span>
+      </button>
+      <button type="button" class="btn-reset" onclick="resetForm()">清空重填</button>
+    </div>
+  </section>
 
-    <!-- 設定 -->
-    <details class="settings">
-      <summary>⚙️ 設定</summary>
-      <div class="settings-body">
-        <div class="field">
-          <label for="recipientNumber">受理通報號碼（選填）</label>
-          <input type="tel" id="recipientNumber" placeholder="例：0912345678 或市話">
-          <p class="hint">設定後，按「傳送簡訊」會直接開啟簡訊 App 並帶入此號碼；留空則只帶入內容，自行選擇聯絡人。</p>
-        </div>
-      </div>
-    </details>
-  </main>
+  <div class="footer-tools">
+    <span>支援雙分頁 Excel 自動解析（01 熱點 / 02 樣態）</span>
+    <button type="button" class="link-btn" onclick="restoreDefaultData()">還原預設清單</button>
+  </div>
+</main>
 
-  <footer>地址與清單僅儲存在此裝置／此工具內，不會上傳。</footer>
-  <div id="toast"></div>
+<div id="toast" class="toast"></div>
 
 <script>
-const VIOLATION_OPTIONS = ["轉角違停","公車停靠區違停","併排違停","單側車道上違停","兩側車側上違停","人行道違停"];
+// ── 預設資料（來自您上傳的 違停熱點.xlsx）──────────────────────
+const DEFAULT_SPOTS = [
+  { name: '阿莊越南美食', address: '台中市沙鹿區大同街5號' },
+  { name: '全家金站店', address: '台中市沙鹿區大同街14-2號' },
+  { name: '豆花', address: '台中市沙鹿區大同街34號' },
+  { name: '糜家粥品', address: '台中市沙鹿區鎮南路二段655號' },
+  { name: '梅子饅頭', address: '台中市沙鹿區大同街45-4號' },
+  { name: '肉圓春', address: '台中市沙鹿區中正街80-2號' },
+  { name: '全家車頭店', address: '台中市沙鹿區中正街77號' },
+  { name: '台北魷魚羹', address: '台中市沙鹿區中正街52號' },
+  { name: '大發農產', address: '台中市沙鹿區大同街115號' },
+  { name: '益豐農藥', address: '台中市沙鹿區大同街101號' },
+  { name: '樹林', address: '台中市沙鹿區大同街92號' },
+  { name: '大蛋燒', address: '台中市沙鹿區中山路327號' },
+  { name: '先喝道', address: '台中市沙鹿區中山路301號' },
+  { name: '三角公園', address: '台中市沙鹿區四平街181號' },
+  { name: '豐鐵板飯麵', address: '台中市沙鹿區大同街31-3號' },
+  { name: '肉圓清', address: '台中市沙鹿區沙田路63號' },
+  { name: '何秋燕', address: '台中市沙鹿區沙田路53-5號' },
+  { name: '華得來', address: '台中市沙鹿區四平街59號' },
+  { name: '玉皇殿', address: '台中市沙鹿區四平街123號' },
+  { name: '沙鹿國小', address: '台中市沙鹿區中正街3號' },
+  { name: '何嘉仁美語', address: '台中市沙鹿區文昌街2號' },
+  { name: '長期', address: '台中市沙鹿區興安路38-6號' },
+  { name: '黑盒子', address: '台中市沙鹿區沙田路149號' },
+  { name: '膜力蘋果', address: '台中市沙鹿區沙田路161號' },
+  { name: '億達服飾', address: '台中市沙鹿區沙田路205號' },
+  { name: '肯德基', address: '台中市沙鹿區沙田路127號' },
+  { name: '沙鹿農會', address: '台中市沙鹿區沙田路131號' },
+  { name: '李昭儀兒科診所', address: '台中市沙鹿區光華路113-1號' },
+  { name: '屈臣氏沙田門市', address: '台中市沙鹿區中正街55號' },
+  { name: '慈愛', address: '台中市沙鹿區大同街36之4號' },
+  { name: '一條龍', address: '台中市沙鹿區沙田路57-1號' }
+];
 
-/* ---------- storage (works inside Claude.ai via window.storage, falls back to localStorage standalone) ---------- */
-async function saveValue(key, value){
-  try{
-    if (window.storage){ await window.storage.set(key, JSON.stringify(value)); return; }
-  }catch(e){}
-  try{ localStorage.setItem(key, JSON.stringify(value)); }catch(e){}
-}
-async function loadValue(key, def){
-  try{
-    if (window.storage){
-      const r = await window.storage.get(key);
-      return r ? JSON.parse(r.value) : def;
-    }
-  }catch(e){}
-  try{
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : def;
-  }catch(e){ return def; }
-}
+const DEFAULT_VIOLATIONS = [
+  '「雙向車道上違停」',
+  '「公車停靠區違停」',
+  '「人行道上違停」',
+  '「單側車道上違停」',
+  '「併排違停」',
+  '「轉角違停」',
+  '{多輛汽車違停，交通壅塞}'
+];
 
-/* ---------- address normalization ---------- */
-function normalizeAddress(raw){
-  if(!raw) return '';
-  let s = raw.trim();
-  s = s.replace(/^\d{3,6}\s*/, '');   // strip leading postal code
-  s = s.replace(/臺/g, '台');          // normalize 臺 -> 台
-  return s;
-}
-function commonPrefix(a,b){
-  let i=0;
-  const len = Math.min(a.length, b.length);
-  while(i<len && a[i]===b[i]) i++;
-  return a.slice(0,i);
-}
-// Split an address into { road, number } where number is the trailing
-// house-number token (e.g. "53之5號" / "57-6號" / "12號").
-// Splitting this way (instead of a raw character diff) avoids accidentally
-// truncating the second number when both numbers happen to share a leading
-// digit (e.g. 53 and 57 both start with "5").
-function splitAddress(addr){
-  const m = addr.match(/(\d+(?:[之\-–]\d+)*號)\s*$/);
-  if (!m) return { road: addr, number: '' };
-  return { road: addr.slice(0, m.index), number: m[1] };
-}
+// ── 狀態管理 ──────────────────────────────────────────────────
+let spotsList = [];
+let violationsList = [];
+let selectedSpot = null;
+let selectedViolations = new Set();
 
-/* ---------- violation chips ---------- */
-function renderChips(){
-  const wrap = document.getElementById('violationChips');
-  wrap.innerHTML = VIOLATION_OPTIONS.map(opt =>
-    `<button type="button" class="chip" data-value="${opt}">${opt}</button>`
-  ).join('') + `<button type="button" class="chip chip-custom" id="customChipBtn">✏️ 自訂…</button>`;
+const $ = id => document.getElementById(id);
 
-  wrap.querySelectorAll('.chip[data-value]').forEach(chip=>{
-    chip.addEventListener('click', ()=>{ chip.classList.toggle('active'); updateOutput(); });
-  });
-  document.getElementById('customChipBtn').addEventListener('click', ()=>{
-    const input = document.getElementById('customViolation');
-    const btn = document.getElementById('customChipBtn');
-    input.classList.toggle('hidden');
-    btn.classList.toggle('active');
-    if(!input.classList.contains('hidden')) input.focus();
-    updateOutput();
-  });
-}
-function getSelectedViolationText(){
-  const parts = [];
-  document.querySelectorAll('.chip[data-value].active').forEach(chip => parts.push(chip.dataset.value));
-  const customBtn = document.getElementById('customChipBtn');
-  const customInput = document.getElementById('customViolation');
-  if(customBtn && customBtn.classList.contains('active') && customInput.value.trim()){
-    parts.push(customInput.value.trim());
-  }
-  return parts.join('、');
-}
-
-/* ---------- output ---------- */
-function updateOutput(){
-  const a1 = normalizeAddress(document.getElementById('addr1').value);
-  const a2raw = document.getElementById('addr2').value;
-  const a2 = normalizeAddress(a2raw);
-
-  let addressPart = a1;
-  if (a2){
-    const p1 = splitAddress(a1);
-    const p2 = splitAddress(a2);
-    if (p1.number && p2.number && p1.road === p2.road){
-      // Same road: show the shared road name once, both full house numbers.
-      addressPart = p1.road + p1.number + '~~~' + p2.number;
-    } else {
-      // Different road / can't parse a number: don't try to merge, just
-      // show both full addresses to avoid mangling either one.
-      addressPart = a1 + '~~~' + a2;
-    }
-  }
-  const contentPart = getSelectedViolationText();
-  const output = [addressPart, contentPart].filter(Boolean).join(' ');
-  document.getElementById('output').value = output;
-
-  const stamp = document.getElementById('stamp');
-  if (output){
-    const now = new Date();
-    const t = now.toLocaleString('zh-TW', {hour12:false, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'});
-    stamp.textContent = '產生時間 ' + t;
-  } else {
-    stamp.textContent = '尚未產生';
-  }
-}
-document.getElementById('addr1').addEventListener('input', updateOutput);
-document.getElementById('addr2').addEventListener('input', updateOutput);
-document.getElementById('customViolation').addEventListener('input', updateOutput);
-
-/* ---------- clipboard / maps ---------- */
-async function pasteAddr(which){
-  try{
-    const text = await navigator.clipboard.readText();
-    if(text){
-      document.getElementById('addr'+which).value = text.trim();
-      updateOutput();
-      showToast('已貼上地址' + (which===1?'一':'二'));
-    } else {
-      showToast('剪貼簿是空的');
-    }
-  }catch(e){
-    showToast('無法讀取剪貼簿，請長按輸入框手動貼上');
-  }
-}
-function openMaps(which){
-  const val = document.getElementById('addr'+which).value.trim();
-  const q = encodeURIComponent(val || '台中市');
-  window.open('https://www.google.com/maps/search/?api=1&query=' + q, '_blank');
-}
-
-/* ---------- favorites ---------- */
-let favorites = [];
-function escapeHtml(s){
-  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-function parseNumberArray(numStr){
-  if (!numStr) return [];
-  const matches = numStr.match(/\d+/g);
-  return matches ? matches.map(Number) : [];
-}
-function sortFavorites(){
-  favorites.sort((a,b)=>{
-    const pa = splitAddress(a.addr), pb = splitAddress(b.addr);
-    const roadCompare = pa.road.localeCompare(pb.road, 'zh-Hant');
-    if (roadCompare !== 0) return roadCompare;
-    const na = parseNumberArray(pa.number), nb = parseNumberArray(pb.number);
-    const len = Math.max(na.length, nb.length);
-    for (let i=0; i<len; i++){
-      const va = na[i] ?? 0, vb = nb[i] ?? 0;
-      if (va !== vb) return va - vb;
-    }
-    return 0;
-  });
-}
-function renderFavorites(selectAddr){
-  const select = document.getElementById('favSelect');
-  // capture the currently selected item's address (before sorting shifts indices) as a fallback
-  let fallbackAddr = null;
-  if (!select.disabled && select.value !== '' && favorites[Number(select.value)]){
-    fallbackAddr = favorites[Number(select.value)].addr;
-  }
-  sortFavorites();
-  if (!favorites.length){
-    select.innerHTML = '<option value="">（尚無常用地址，請先在上方新增）</option>';
-    select.disabled = true;
-    return;
-  }
-  select.disabled = false;
-  select.innerHTML = favorites.map((f, idx) => {
-    const label = f.alias ? `${f.alias}　${f.addr}` : f.addr;
-    return `<option value="${idx}">${escapeHtml(label)}</option>`;
-  }).join('');
-  const targetAddr = selectAddr !== undefined ? selectAddr : fallbackAddr;
-  let targetIdx = 0;
-  if (targetAddr !== null && targetAddr !== undefined){
-    const found = favorites.findIndex(f => f.addr === targetAddr);
-    if (found !== -1) targetIdx = found;
-  }
-  select.value = String(targetIdx);
-}
-function getSelectedFavoriteIndex(){
-  const select = document.getElementById('favSelect');
-  if (select.disabled || select.value === '') return null;
-  return parseInt(select.value, 10);
-}
-function fillFromSelect(which){
-  const idx = getSelectedFavoriteIndex();
-  if (idx === null){ showToast('請先選擇一筆常用地址'); return; }
-  document.getElementById('addr'+which).value = favorites[idx].addr;
-  updateOutput();
-  showToast('已填入地址' + (which===1?'一':'二'));
-}
-async function editSelectedAlias(){
-  const idx = getSelectedFavoriteIndex();
-  if (idx === null){ showToast('請先選擇一筆常用地址'); return; }
-  const current = favorites[idx].alias || '';
-  const val = window.prompt('編輯簡稱（可留空）', current);
-  if (val === null) return; // cancelled
-  favorites[idx].alias = val.trim();
-  await saveValue('favorite_addresses', favorites);
-  renderFavorites();
-  showToast('已更新簡稱');
-}
-async function addFavorite(which){
-  const val = document.getElementById('addr'+which).value.trim();
-  if(!val){ showToast('請先輸入地址'); return; }
-  if(favorites.some(f => f.addr === val)){ showToast('已經在常用清單中'); return; }
-  const alias = (window.prompt('幫這個地址取個簡稱，方便之後尋找（可留空）', '') || '').trim();
-  favorites.push({ addr: val, alias });
-  await saveValue('favorite_addresses', favorites);
-  renderFavorites(val);
-  showToast('已加入常用地址');
-}
-async function removeSelected(){
-  const idx = getSelectedFavoriteIndex();
-  if (idx === null){ showToast('請先選擇一筆常用地址'); return; }
-  favorites.splice(idx,1);
-  await saveValue('favorite_addresses', favorites);
-  const neighborAddr = favorites.length ? favorites[Math.min(idx, favorites.length - 1)].addr : undefined;
-  renderFavorites(neighborAddr);
-  showToast('已刪除');
-}
-
-/* ---------- export / import ---------- */
-function exportFavorites(){
-  if (!favorites.length){ showToast('目前沒有常用地址可匯出'); return; }
-  const payload = {
-    type: 'violation-report-favorites',
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    favorites: favorites
-  };
-  const json = JSON.stringify(payload, null, 2);
-  try{
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const stamp = new Date().toISOString().slice(0,10);
-    a.href = url;
-    a.download = `違停通報_常用地址_${stamp}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(()=> URL.revokeObjectURL(url), 2000);
-    showToast('已匯出，請查看下載內容');
-  }catch(e){
-    const details = document.querySelector('details.import-paste');
-    details.open = true;
-    document.getElementById('importPasteArea').value = json;
-    showToast('無法直接下載，內容已顯示在下方，可手動複製');
-  }
-}
-function handleImportFile(evt){
-  const file = evt.target.files && evt.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    processImportText(reader.result);
-    evt.target.value = '';
-  };
-  reader.onerror = () => showToast('讀取檔案失敗');
-  reader.readAsText(file, 'utf-8');
-}
-function importFromPaste(){
-  const text = document.getElementById('importPasteArea').value;
-  if (!text.trim()){ showToast('請先貼上內容'); return; }
-  processImportText(text);
-}
-async function processImportText(text){
-  let data;
-  try{
-    data = JSON.parse(text);
-  }catch(e){
-    showToast('內容格式錯誤，無法匯入');
-    return;
-  }
-  let list = Array.isArray(data) ? data : data.favorites;
-  if (!Array.isArray(list)){
-    showToast('找不到可匯入的地址清單');
-    return;
-  }
-  list = list
-    .map(f => typeof f === 'string' ? { addr: f, alias: '' } : { addr: (f.addr||'').trim(), alias: (f.alias||'').trim() })
-    .filter(f => f.addr);
-  if (!list.length){ showToast('找不到可匯入的地址'); return; }
-  let added = 0, skipped = 0;
-  list.forEach(item=>{
-    if (favorites.some(f => f.addr === item.addr)){ skipped++; }
-    else { favorites.push(item); added++; }
-  });
-  await saveValue('favorite_addresses', favorites);
-  renderFavorites();
-  document.getElementById('importPasteArea').value = '';
-  showToast(`已匯入 ${added} 筆` + (skipped ? `，略過 ${skipped} 筆重複` : ''));
-}
-
-/* ---------- copy / sms ---------- */
-async function copyOutput(){
-  const text = document.getElementById('output').value;
-  if(!text){ showToast('尚無內容可複製'); return; }
-  try{
-    await navigator.clipboard.writeText(text);
-    showToast('已複製到剪貼簿');
-  }catch(e){
-    const el = document.getElementById('output');
-    el.removeAttribute('readonly');
-    el.select();
-    document.execCommand('copy');
-    el.setAttribute('readonly', 'true');
-    showToast('已複製到剪貼簿');
-  }
-}
-function sendSms(){
-  const text = document.getElementById('output').value;
-  if(!text){ showToast('尚無內容可傳送'); return; }
-  const number = document.getElementById('recipientNumber').value.trim();
-  const body = encodeURIComponent(text);
-  const uri = number ? ('sms:' + number + '?body=' + body) : ('sms:?body=' + body);
-  window.location.href = uri;
-}
-
-/* ---------- settings ---------- */
-document.getElementById('recipientNumber').addEventListener('change', async (e)=>{
-  await saveValue('recipient_number', e.target.value.trim());
-});
-
-/* ---------- toast ---------- */
-let toastTimer = null;
-function showToast(msg){
-  const el = document.getElementById('toast');
+function showToast(msg) {
+  const el = $('toast');
   el.textContent = msg;
   el.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(()=> el.classList.remove('show'), 1800);
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => el.classList.remove('show'), 2400);
 }
 
-/* ---------- init ---------- */
-(async function init(){
-  renderChips();
-  const raw = await loadValue('favorite_addresses', []);
-  favorites = raw.map(f => typeof f === 'string' ? { addr: f, alias: '' } : f);
-  renderFavorites();
-  const num = await loadValue('recipient_number', '0911510915');
-  if(num) document.getElementById('recipientNumber').value = num;
-  updateOutput();
-})();
+function escapeHTML(str) {
+  return String(str ?? '').replace(/[&<>"]/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
+  }[c]));
+}
+
+// 關鍵字高亮顯示
+function highlightText(text, query) {
+  const safeText = escapeHTML(text);
+  if (!query) return safeText;
+  const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`(${escapedQuery})`, 'gi');
+  return safeText.replace(re, '<mark>$1</mark>');
+}
+
+// ── 初始化與本地儲存 ──────────────────────────────────────────
+function loadSavedData() {
+  try {
+    const savedSpots = JSON.parse(localStorage.getItem('hotspot_spots_v1'));
+    const savedViols = JSON.parse(localStorage.getItem('hotspot_viols_v1'));
+    const sourceName = localStorage.getItem('hotspot_source_name');
+
+    spotsList = Array.isArray(savedSpots) && savedSpots.length ? savedSpots : [...DEFAULT_SPOTS];
+    violationsList = Array.isArray(savedViols) && savedViols.length ? savedViols : [...DEFAULT_VIOLATIONS];
+    $('dataSourceLabel').textContent = sourceName ? `來源：${sourceName}` : '已載入內建沙鹿熱點清單';
+  } catch {
+    spotsList = [...DEFAULT_SPOTS];
+    violationsList = [...DEFAULT_VIOLATIONS];
+  }
+  refreshUI();
+}
+
+function refreshUI() {
+  $('spotCountPill').textContent = `${spotsList.length} 筆熱點`;
+  $('violCountPill').textContent = `${violationsList.length} 項樣態`;
+  renderSpotDropdown($('spotSearchInput').value.trim());
+  renderViolDropdown($('violSearchInput').value.trim());
+  renderViolTagCloud();
+  updateOutputText();
+}
+
+function restoreDefaultData() {
+  if (!confirm('確定要還原為系統預設的熱點與違停樣態清單嗎？')) return;
+  localStorage.removeItem('hotspot_spots_v1');
+  localStorage.removeItem('hotspot_viols_v1');
+  localStorage.removeItem('hotspot_source_name');
+  selectedSpot = null;
+  selectedViolations.clear();
+  $('spotSearchInput').value = '';
+  renderSelectedSpot();
+  loadSavedData();
+  showToast('✓ 已還原為預設清單');
+}
+
+// ── 匯入 Excel 檔案解析 ───────────────────────────────────────
+$('excelInput').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (typeof XLSX === 'undefined') {
+    alert('Excel 解析元件尚在載入中，請稍後 1 秒再試。');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    try {
+      const data = new Uint8Array(evt.target.result);
+      const wb = XLSX.read(data, { type: 'array' });
+
+      // 1. 解析第一個分頁（熱點：店名 / 地址）
+      const sheet1Name = wb.SheetNames[0];
+      const rows1 = XLSX.utils.sheet_to_json(wb.Sheets[sheet1Name], { defval: '' });
+      const parsedSpots = [];
+      const seenSpotKeys = new Set();
+
+      rows1.forEach(row => {
+        const keys = Object.keys(row);
+        // 支援欄位名稱為「店名/地址」或位置第1、2欄
+        const nameKey = keys.find(k => /店名|名稱|地點|地標|熱點/.test(k)) || keys[0];
+        const addrKey = keys.find(k => /地址|路名|位置/.test(k)) || keys[1];
+
+        const name = String(row[nameKey] ?? '').trim();
+        const address = String(row[addrKey] ?? '').trim();
+        if (!name && !address) return;
+
+        const uniqKey = `${name}|${address}`;
+        if (seenSpotKeys.has(uniqKey)) return;
+        seenSpotKeys.add(uniqKey);
+
+        parsedSpots.push({
+          name: name || address,
+          address: address || ''
+        });
+      });
+
+      // 2. 解析第二個分頁（違停樣態，無標題列設計，從第1列開始全抓）
+      let parsedViols = [];
+      if (wb.SheetNames.length >= 2) {
+        const sheet2Name = wb.SheetNames[1];
+        const rawRows2 = XLSX.utils.sheet_to_json(wb.Sheets[sheet2Name], { header: 1, defval: '' });
+        const seenViols = new Set();
+        rawRows2.forEach(r => {
+          const val = String(r[0] ?? '').trim();
+          if (val && !seenViols.has(val)) {
+            seenViols.add(val);
+            parsedViols.push(val);
+          }
+        });
+      }
+
+      if (!parsedSpots.length) {
+        throw new Error('第一個分頁找不到有效的店名或地址資料。');
+      }
+
+      spotsList = parsedSpots;
+      if (parsedViols.length) {
+        violationsList = parsedViols;
+      }
+
+      localStorage.setItem('hotspot_spots_v1', JSON.stringify(spotsList));
+      localStorage.setItem('hotspot_viols_v1', JSON.stringify(violationsList));
+      localStorage.setItem('hotspot_source_name', file.name);
+
+      $('dataSourceLabel').textContent = `來源：${file.name}`;
+      selectedSpot = null;
+      selectedViolations.clear();
+      $('spotSearchInput').value = '';
+      renderSelectedSpot();
+      refreshUI();
+      showToast(`✅ 匯入成功！共 ${spotsList.length} 筆熱點、${violationsList.length} 項違停樣態`);
+    } catch (err) {
+      alert('❌ Excel 匯入失敗：' + err.message);
+    }
+    e.target.value = '';
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+// ── 熱點搜尋＋下拉選單邏輯 ────────────────────────────────────
+const spotInput = $('spotSearchInput');
+const spotDropdown = $('spotDropdown');
+const clearSpotBtn = $('clearSpotBtn');
+
+function renderSpotDropdown(query = '') {
+  const q = query.toLowerCase();
+  const filtered = q
+    ? spotsList.filter(s => s.name.toLowerCase().includes(q) || s.address.toLowerCase().includes(q))
+    : spotsList;
+
+  clearSpotBtn.style.display = query ? 'grid' : 'none';
+
+  if (!filtered.length) {
+    spotDropdown.innerHTML = `<div class="combo-empty">找不到符合「${escapeHTML(query)}」的熱點</div>`;
+    return;
+  }
+
+  spotDropdown.innerHTML = filtered.map((item, idx) => {
+    const isSelected = selectedSpot && selectedSpot.name === item.name && selectedSpot.address === item.address;
+    return `
+      <div class="combo-item ${isSelected ? 'active' : ''}" data-idx="${idx}">
+        <div>
+          <div class="combo-item-main">${highlightText(item.name, query)}</div>
+          <div class="combo-item-sub">${highlightText(item.address, query)}</div>
+        </div>
+        ${isSelected ? '<span style="color:var(--navy);font-weight:900;">✓</span>' : ''}
+      </div>`;
+  }).join('');
+
+  // 綁定點擊選取
+  spotDropdown.querySelectorAll('.combo-item').forEach((el, i) => {
+    el.addEventListener('mousedown', e => {
+      e.preventDefault();
+      selectSpot(filtered[i]);
+    });
+  });
+}
+
+function selectSpot(spot) {
+  selectedSpot = spot;
+  spotInput.value = `${spot.name}（${spot.address}）`;
+  clearSpotBtn.style.display = 'grid';
+  spotDropdown.classList.remove('open');
+  renderSelectedSpot();
+  updateOutputText();
+}
+
+function renderSelectedSpot() {
+  const box = $('selectedSpotBox');
+  if (!selectedSpot) {
+    box.className = 'selected-spot-box empty';
+    box.innerHTML = '尚未選取熱點，請從上方搜尋或下拉清單選擇地點';
+    return;
+  }
+  box.className = 'selected-spot-box';
+  const mapQuery = encodeURIComponent(`${selectedSpot.address} ${selectedSpot.name}`);
+  box.innerHTML = `
+    <div>
+      <div class="spot-name">📍 ${escapeHTML(selectedSpot.name)}</div>
+      <div class="spot-addr">${escapeHTML(selectedSpot.address)}</div>
+    </div>
+    <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${mapQuery}" target="_blank" rel="noopener">地圖檢視 ↗</a>
+  `;
+}
+
+spotInput.addEventListener('focus', () => {
+  // 若輸入框內是已選完整格式，展開全部方便重新挑選
+  const currentFull = selectedSpot ? `${selectedSpot.name}（${selectedSpot.address}）` : '';
+  const query = spotInput.value === currentFull ? '' : spotInput.value.trim();
+  renderSpotDropdown(query);
+  spotDropdown.classList.add('open');
+});
+
+spotInput.addEventListener('input', () => {
+  renderSpotDropdown(spotInput.value.trim());
+  spotDropdown.classList.add('open');
+});
+
+$('toggleSpotBtn').addEventListener('click', () => {
+  if (spotDropdown.classList.contains('open')) {
+    spotDropdown.classList.remove('open');
+  } else {
+    renderSpotDropdown('');
+    spotDropdown.classList.add('open');
+    spotInput.focus();
+  }
+});
+
+clearSpotBtn.addEventListener('click', () => {
+  spotInput.value = '';
+  selectedSpot = null;
+  clearSpotBtn.style.display = 'none';
+  renderSelectedSpot();
+  renderSpotDropdown('');
+  spotDropdown.classList.add('open');
+  spotInput.focus();
+  updateOutputText();
+});
+
+// ── 違停樣態搜尋＋下拉＋快捷多選邏輯 ──────────────────────────
+const violInput = $('violSearchInput');
+const violDropdown = $('violDropdown');
+const clearViolBtn = $('clearViolBtn');
+
+function renderViolDropdown(query = '') {
+  const q = query.toLowerCase();
+  const filtered = q
+    ? violationsList.filter(v => v.toLowerCase().includes(q))
+    : violationsList;
+
+  clearViolBtn.style.display = query ? 'grid' : 'none';
+
+  if (!filtered.length) {
+    violDropdown.innerHTML = `<div class="combo-empty">找不到符合「${escapeHTML(query)}」的違停樣態</div>`;
+    return;
+  }
+
+  violDropdown.innerHTML = filtered.map(item => {
+    const checked = selectedViolations.has(item);
+    return `
+      <div class="combo-item ${checked ? 'active' : ''}">
+        <div class="combo-item-main">${highlightText(item, query)}</div>
+        <span style="font-weight:900;color:${checked ? 'var(--amber)' : 'var(--text-muted)'};">
+          ${checked ? '☑ 已選' : '☐ 點選'}
+        </span>
+      </div>`;
+  }).join('');
+
+  violDropdown.querySelectorAll('.combo-item').forEach((el, i) => {
+    el.addEventListener('mousedown', e => {
+      e.preventDefault();
+      toggleViolation(filtered[i]);
+    });
+  });
+}
+
+function toggleViolation(item) {
+  if (selectedViolations.has(item)) {
+    selectedViolations.delete(item);
+  } else {
+    selectedViolations.add(item);
+  }
+  renderViolDropdown(violInput.value.trim());
+  renderViolTagCloud();
+  updateOutputText();
+}
+
+function renderViolTagCloud() {
+  $('violTagCloud').innerHTML = violationsList.map(item => {
+    const isSel = selectedViolations.has(item);
+    return `<div class="viol-chip ${isSel ? 'selected' : ''}" data-val="${escapeHTML(item)}">
+      ${isSel ? '✓ ' : '+ '}${escapeHTML(item)}
+    </div>`;
+  }).join('');
+
+  $('violTagCloud').querySelectorAll('.viol-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      toggleViolation(chip.dataset.val);
+    });
+  });
+}
+
+violInput.addEventListener('focus', () => {
+  renderViolDropdown(violInput.value.trim());
+  violDropdown.classList.add('open');
+});
+
+violInput.addEventListener('input', () => {
+  renderViolDropdown(violInput.value.trim());
+  violDropdown.classList.add('open');
+});
+
+$('toggleViolBtn').addEventListener('click', () => {
+  if (violDropdown.classList.contains('open')) {
+    violDropdown.classList.remove('open');
+  } else {
+    renderViolDropdown('');
+    violDropdown.classList.add('open');
+    violInput.focus();
+  }
+});
+
+clearViolBtn.addEventListener('click', () => {
+  violInput.value = '';
+  clearViolBtn.style.display = 'none';
+  renderViolDropdown('');
+  violDropdown.classList.add('open');
+  violInput.focus();
+});
+
+// 點擊頁面空白處關閉下拉選單
+document.addEventListener('click', e => {
+  if (!$('spotCombo').contains(e.target)) spotDropdown.classList.remove('open');
+  if (!$('violCombo').contains(e.target)) violDropdown.classList.remove('open');
+});
+
+// ── 時間與通報文案生成 ────────────────────────────────────────
+function updateNowTime() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  $('timeInput').value = `${y}/${m}/${d} ${hh}:${mm}`;
+  updateOutputText();
+}
+
+function updateOutputText() {
+  const timeVal = $('timeInput').value.trim();
+  const plateVal = $('plateInput').value.trim();
+  const violArr = [...selectedViolations];
+
+  if (!selectedSpot && !violArr.length && !plateVal) {
+    $('outputText').value = '';
+    return;
+  }
+
+  const lines = [];
+  if (timeVal) lines.push(`【通報時間】${timeVal}`);
+  if (selectedSpot) {
+    lines.push(`【違停地點】${selectedSpot.address}（${selectedSpot.name}前）`);
+  }
+  if (plateVal) {
+    lines.push(`【違規車輛】${plateVal}`);
+  }
+  if (violArr.length) {
+    lines.push(`【違規樣態】${violArr.join('、')}`);
+  }
+  lines.push('【說明】該處車輛違規停放影響通行安全，請派員前往取締排除，謝謝。');
+
+  $('outputText').value = lines.join('\n');
+}
+
+$('timeInput').addEventListener('input', updateOutputText);
+$('plateInput').addEventListener('input', updateOutputText);
+
+async function copyReport() {
+  const text = $('outputText').value.trim();
+  if (!text) {
+    showToast('⚠️ 請先選擇熱點或違停樣態');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    const btn = $('copyBtn');
+    const lbl = $('copyBtnText');
+    btn.classList.add('copied');
+    lbl.textContent = '✓ 已複製到剪貼簿！';
+    showToast('✅ 通報文字已複製，可直接貼上發送');
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      lbl.textContent = '一鍵複製通報內容';
+    }, 1800);
+  } catch {
+    $('outputText').select();
+    document.execCommand('copy');
+    showToast('✅ 已複製通報文字');
+  }
+}
+
+function resetForm() {
+  selectedSpot = null;
+  selectedViolations.clear();
+  $('spotSearchInput').value = '';
+  $('violSearchInput').value = '';
+  $('plateInput').value = '';
+  clearSpotBtn.style.display = 'none';
+  clearViolBtn.style.display = 'none';
+  renderSelectedSpot();
+  renderViolTagCloud();
+  updateNowTime();
+  $('outputText').value = '';
+  showToast('已清空表單');
+}
+
+// 啟動初始化
+updateNowTime();
+loadSavedData();
 </script>
 </body>
 </html>
