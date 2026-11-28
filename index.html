@@ -25,6 +25,11 @@
   --amber-bg: #FFFBEB;
   --amber-bd: #FDE68A;
 
+  --sms: #0284C7;
+  --sms-hover: #0369A1;
+  --sms-bg: #F0F9FF;
+  --sms-bd: #BAE6FD;
+
   --ok: #059669;
   --danger: #DC2626;
 
@@ -437,14 +442,48 @@ main {
   box-shadow: 0 2px 6px rgba(217, 119, 6, 0.15);
 }
 
-/* 通報結果預覽區 */
+/* 通報結果預覽與簡訊發送區 */
 .output-card {
   background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
   border: 1.5px solid var(--navy-bd);
 }
+.sms-phone-box {
+  background: var(--sms-bg);
+  border: 1px solid var(--sms-bd);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.sms-phone-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--sms-hover);
+  margin-bottom: 6px;
+}
+.sms-phone-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--sms-bd);
+  background: #FFFFFF;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 700;
+  outline: none;
+}
+.sms-phone-input:focus {
+  border-color: var(--sms);
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+}
+
 .preview-textarea {
   width: 100%;
-  min-height: 110px;
+  min-height: 105px;
   padding: 14px;
   border-radius: 12px;
   border: 1px solid var(--border-strong);
@@ -463,24 +502,44 @@ main {
 
 .action-row {
   display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 10px;
+  grid-template-columns: 1.4fr 1.1fr 0.7fr;
+  gap: 8px;
   margin-top: 12px;
 }
+.btn-sms {
+  height: 50px;
+  border-radius: 12px;
+  border: none;
+  background: var(--sms);
+  color: #FFF;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-shadow: 0 6px 16px -4px rgba(2, 132, 199, 0.38);
+  transition: background 0.15s, transform 0.1s;
+  text-decoration: none;
+}
+.btn-sms:hover { background: var(--sms-hover); }
+.btn-sms:active { transform: scale(0.99); }
+
 .btn-copy {
   height: 50px;
   border-radius: 12px;
   border: none;
   background: var(--navy);
   color: #FFF;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  box-shadow: 0 6px 16px -4px rgba(30, 58, 138, 0.35);
+  gap: 7px;
+  box-shadow: 0 6px 16px -4px rgba(30, 58, 138, 0.32);
   transition: background 0.15s, transform 0.1s;
 }
 .btn-copy:hover { background: var(--navy-hover); }
@@ -493,7 +552,7 @@ main {
   border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text-sub);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -540,8 +599,9 @@ main {
   cursor: pointer;
 }
 
-@media (max-width: 560px) {
-  .action-row { grid-template-columns: 1fr; }
+@media (max-width: 600px) {
+  .action-row { grid-template-columns: 1fr 1fr; }
+  .btn-reset { grid-column: span 2; height: 42px; }
 }
 </style>
 </head>
@@ -682,23 +742,43 @@ main {
     <div class="tag-cloud" id="violTagCloud"></div>
   </section>
 
-  <!-- 步驟 3：通報內容預覽與複製 -->
+  <!-- 步驟 3：簡訊發送與內容預覽 -->
   <section class="card output-card">
     <div class="card-header">
       <div class="step-title">
         <span class="step-num">3</span>
-        <span>通報內容預覽（可直接修改）</span>
+        <span>簡訊報案發送與內容預覽</span>
       </div>
     </div>
 
-    <textarea id="outputText" class="preview-textarea" placeholder="選取地址與違停樣態後，自動產生通報文字…"></textarea>
+    <div class="sms-phone-box">
+      <div class="sms-phone-label">
+        <span>📱 報案簡訊電話（預設：臺中市警局 110 簡訊專線）</span>
+        <button type="button" class="link-btn" onclick="resetSmsPhone()">重設為台中專線</button>
+      </div>
+      <input
+        type="tel"
+        id="smsPhoneInput"
+        class="sms-phone-input"
+        value="0911510915"
+        placeholder="輸入簡訊接收號碼"
+      >
+    </div>
+
+    <textarea id="outputText" class="preview-textarea" placeholder="選取地址與違停樣態後，自動產生通報文字（也可直接手動輸入或修改）…"></textarea>
 
     <div class="action-row">
+      <button type="button" class="btn-sms" id="smsBtn" onclick="sendViaSMS()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        <span>開啟簡訊並帶入內容</span>
+      </button>
       <button type="button" class="btn-copy" id="copyBtn" onclick="copyReport()">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
           <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
         </svg>
-        <span id="copyBtnText">一鍵複製通報內容</span>
+        <span id="copyBtnText">複製內容</span>
       </button>
       <button type="button" class="btn-reset" onclick="resetForm()">全部清除</button>
     </div>
@@ -713,6 +793,8 @@ main {
 <div id="toast" class="toast"></div>
 
 <script>
+const DEFAULT_TAICHUNG_SMS = '0911510915';
+
 // ── 預設資料（來自您上傳的 違停熱點.xlsx）──────────────────────
 const DEFAULT_SPOTS = [
   { name: '阿莊越南美食', address: '台中市沙鹿區大同街5號' },
@@ -795,10 +877,12 @@ function loadSavedData() {
     const savedSpots = JSON.parse(localStorage.getItem('hotspot_spots_v1'));
     const savedViols = JSON.parse(localStorage.getItem('hotspot_viols_v1'));
     const sourceName = localStorage.getItem('hotspot_source_name');
+    const savedPhone = localStorage.getItem('hotspot_sms_phone');
 
     spotsList = Array.isArray(savedSpots) && savedSpots.length ? savedSpots : [...DEFAULT_SPOTS];
     violationsList = Array.isArray(savedViols) && savedViols.length ? savedViols : [...DEFAULT_VIOLATIONS];
     $('dataSourceLabel').textContent = sourceName ? `來源：${sourceName}` : '已載入沙鹿熱點清單';
+    if (savedPhone) $('smsPhoneInput').value = savedPhone;
   } catch {
     spotsList = [...DEFAULT_SPOTS];
     violationsList = [...DEFAULT_VIOLATIONS];
@@ -816,6 +900,16 @@ function refreshUI() {
   renderSelectedSummary();
   updateOutputText();
 }
+
+function resetSmsPhone() {
+  $('smsPhoneInput').value = DEFAULT_TAICHUNG_SMS;
+  localStorage.setItem('hotspot_sms_phone', DEFAULT_TAICHUNG_SMS);
+  showToast('✓ 已重設為臺中市警局簡訊專線 0911510915');
+}
+
+$('smsPhoneInput').addEventListener('input', e => {
+  localStorage.setItem('hotspot_sms_phone', e.target.value.trim());
+});
 
 function restoreDefaultData() {
   if (!confirm('確定要還原為系統預設的熱點與違停樣態清單嗎？')) return;
@@ -844,7 +938,6 @@ $('excelInput').addEventListener('change', function(e) {
       const data = new Uint8Array(evt.target.result);
       const wb = XLSX.read(data, { type: 'array' });
 
-      // 分頁 1：熱點（店名 / 地址）
       const sheet1Name = wb.SheetNames[0];
       const rows1 = XLSX.utils.sheet_to_json(wb.Sheets[sheet1Name], { defval: '' });
       const parsedSpots = [];
@@ -866,7 +959,6 @@ $('excelInput').addEventListener('change', function(e) {
         parsedSpots.push({ name: name || address, address: address || '' });
       });
 
-      // 分頁 2：違停樣態
       let parsedViols = [];
       if (wb.SheetNames.length >= 2) {
         const sheet2Name = wb.SheetNames[1];
@@ -921,7 +1013,6 @@ function setupSpotCombobox(slotNum) {
 
   input.addEventListener('input', () => {
     const val = input.value.trim();
-    // 若使用者手動修改文字，解除已鎖定樣式並更新清除鈕狀態
     if (slotNum === 1) selectedSpot1 = null;
     else selectedSpot2 = null;
     input.classList.remove('has-value');
@@ -1053,7 +1144,6 @@ function swapSpots() {
 }
 
 function formatLocationDisplay() {
-  // 若有從選單選取則使用標準物件；若使用者純手動輸入未點選單也相容
   const raw1 = $('spotInput1').value.trim();
   const raw2 = $('spotInput2').value.trim();
 
@@ -1187,14 +1277,13 @@ clearViolBtn.addEventListener('click', () => {
   violInput.focus();
 });
 
-// 點擊頁面空白處關閉所有下拉選單
 document.addEventListener('click', e => {
   if (!$('spotCombo1').contains(e.target)) $('spotDropdown1').classList.remove('open');
   if (!$('spotCombo2').contains(e.target)) $('spotDropdown2').classList.remove('open');
   if (!$('violCombo').contains(e.target)) violDropdown.classList.remove('open');
 });
 
-// ── 生成精簡通報文案 ──────────────────────────────────────────
+// ── 通報文案生成、複製與簡訊喚起 ──────────────────────────────
 function updateOutputText() {
   const loc = formatLocationDisplay();
   const violArr = [...selectedViolations];
@@ -1216,6 +1305,33 @@ function updateOutputText() {
   $('outputText').value = lines.join('\n');
 }
 
+function sendViaSMS() {
+  const rawPhone = $('smsPhoneInput').value.trim().replace(/[^0-9+]/g, '');
+  const bodyText = $('outputText').value.trim();
+
+  if (!rawPhone) {
+    showToast('⚠️ 請輸入簡訊接收電話號碼');
+    $('smsPhoneInput').focus();
+    return;
+  }
+  if (!bodyText) {
+    showToast('⚠️ 請先選擇地址或違停樣態');
+    return;
+  }
+
+  // 同步複製一份到剪貼簿，避免部分系統開起簡訊未自動帶入 body 時仍可貼上
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(bodyText).catch(() => {});
+  }
+
+  const isIOS = /iP(hone|ad|od)/i.test(navigator.userAgent);
+  const sep = isIOS ? '&' : '?';
+  const smsUrl = `sms:${encodeURIComponent(rawPhone)}${sep}body=${encodeURIComponent(bodyText)}`;
+
+  showToast(`📱 正在開啟簡訊（收件人：${rawPhone}）`);
+  window.location.href = smsUrl;
+}
+
 async function copyReport() {
   const text = $('outputText').value.trim();
   if (!text) {
@@ -1227,11 +1343,11 @@ async function copyReport() {
     const btn = $('copyBtn');
     const lbl = $('copyBtnText');
     btn.classList.add('copied');
-    lbl.textContent = '✓ 已複製到剪貼簿！';
+    lbl.textContent = '✓ 已複製！';
     showToast('✅ 通報內容已複製');
     setTimeout(() => {
       btn.classList.remove('copied');
-      lbl.textContent = '一鍵複製通報內容';
+      lbl.textContent = '複製內容';
     }, 1800);
   } catch {
     $('outputText').select();
