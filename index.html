@@ -3,10 +3,9 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<title>違停熱點快速通報助手</title>
+<title>違停熱點快速通報</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-<!-- SheetJS：支援匯入 .xlsx / .xls / .csv -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 
 <style>
@@ -17,7 +16,6 @@
   --border: #E2E8F0;
   --border-strong: #CBD5E1;
 
-  /* 市政執法高對比配色 */
   --navy: #1E3A8A;
   --navy-hover: #172554;
   --navy-bg: #EFF6FF;
@@ -28,11 +26,7 @@
   --amber-bd: #FDE68A;
 
   --ok: #059669;
-  --ok-bg: #ECFDF5;
-  --ok-bd: #A7F3D0;
-
   --danger: #DC2626;
-  --danger-bg: #FEF2F2;
 
   --text: #0F172A;
   --text-sub: #475569;
@@ -93,15 +87,12 @@ body {
 .brand-title {
   font-size: 18px;
   font-weight: 900;
-  letter-spacing: 0.01em;
 }
 .brand-sub {
   font-size: 11px;
   opacity: 0.8;
   font-family: var(--mono);
 }
-
-/* 匯入 Excel 按鈕 */
 .btn-import {
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.3);
@@ -127,7 +118,6 @@ main {
   padding: 18px 16px 0;
 }
 
-/* 卡片樣式 */
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -175,6 +165,74 @@ main {
   border-radius: 999px;
 }
 
+/* 地址選擇區塊 */
+.addr-slot {
+  margin-bottom: 12px;
+}
+.addr-slot:last-of-type {
+  margin-bottom: 0;
+}
+.slot-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.slot-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-sub);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.slot-tag {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--navy-bg);
+  color: var(--navy);
+  font-weight: 800;
+}
+.slot-tag.opt {
+  background: var(--surface-sub);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.range-connector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 8px 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 800;
+}
+.range-connector::before, .range-connector::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.swap-addr-btn {
+  background: var(--surface-sub);
+  border: 1px solid var(--border-strong);
+  color: var(--text-sub);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.swap-addr-btn:hover {
+  background: var(--navy-bg);
+  color: var(--navy);
+  border-color: var(--navy-bd);
+}
+
 /* ── 可搜尋下拉選單 (Searchable Combobox) ── */
 .combo-wrap {
   position: relative;
@@ -201,6 +259,11 @@ main {
 .combo-input:focus {
   border-color: var(--navy);
   box-shadow: 0 0 0 3.5px rgba(30, 58, 138, 0.12);
+}
+.combo-input.has-value {
+  background: var(--navy-bg);
+  border-color: var(--navy-bd);
+  color: var(--navy);
 }
 .combo-icon-search {
   position: absolute;
@@ -230,8 +293,12 @@ main {
   transition: background 0.15s;
 }
 .combo-btn:hover {
-  background: var(--surface-sub);
+  background: rgba(15, 23, 42, 0.06);
   color: var(--text);
+}
+.combo-btn.clear-btn {
+  color: var(--danger);
+  font-weight: 900;
 }
 
 /* 下拉清單面板 */
@@ -241,7 +308,7 @@ main {
   top: calc(100% + 6px);
   left: 0;
   right: 0;
-  max-height: 290px;
+  max-height: 270px;
   overflow-y: auto;
   background: var(--surface);
   border: 1px solid var(--border-strong);
@@ -294,9 +361,9 @@ main {
   font-size: 13px;
 }
 
-/* 已選熱點資訊卡 */
-.selected-spot-box {
-  margin-top: 12px;
+/* 已選地點摘要卡 */
+.selected-summary {
+  margin-top: 14px;
   padding: 12px 14px;
   border-radius: 12px;
   background: var(--navy-bg);
@@ -306,19 +373,20 @@ main {
   align-items: center;
   gap: 10px;
 }
-.selected-spot-box.empty {
+.selected-summary.empty {
   background: var(--surface-sub);
   border: 1px dashed var(--border-strong);
   color: var(--text-muted);
   font-size: 13px;
 }
-.spot-name {
-  font-size: 16px;
-  font-weight: 900;
+.sum-addr-text {
+  font-size: 14px;
+  font-weight: 800;
   color: var(--navy);
+  line-height: 1.5;
 }
-.spot-addr {
-  font-size: 13px;
+.sum-store-hint {
+  font-size: 12px;
   color: var(--text-sub);
   margin-top: 2px;
 }
@@ -347,7 +415,7 @@ main {
   margin-top: 12px;
 }
 .viol-chip {
-  padding: 7px 12px;
+  padding: 8px 13px;
   border-radius: 999px;
   border: 1px solid var(--border-strong);
   background: var(--surface-sub);
@@ -369,44 +437,6 @@ main {
   box-shadow: 0 2px 6px rgba(217, 119, 6, 0.15);
 }
 
-/* 補充資訊網格 */
-.detail-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.field label {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-sub);
-}
-.text-input {
-  width: 100%;
-  height: 44px;
-  padding: 0 12px;
-  border-radius: 10px;
-  border: 1.5px solid var(--border-strong);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 15px;
-  font-family: var(--sans);
-  font-weight: 600;
-  outline: none;
-}
-.text-input:focus {
-  border-color: var(--navy);
-}
-.plate-input {
-  font-family: var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
 /* 通報結果預覽區 */
 .output-card {
   background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
@@ -414,14 +444,15 @@ main {
 }
 .preview-textarea {
   width: 100%;
-  min-height: 125px;
+  min-height: 110px;
   padding: 14px;
   border-radius: 12px;
   border: 1px solid var(--border-strong);
   background: #FFFFFF;
   color: var(--text);
-  font-size: 15px;
+  font-size: 16px;
   font-family: var(--sans);
+  font-weight: 600;
   line-height: 1.65;
   resize: vertical;
   outline: none;
@@ -437,7 +468,7 @@ main {
   margin-top: 12px;
 }
 .btn-copy {
-  height: 48px;
+  height: 50px;
   border-radius: 12px;
   border: none;
   background: var(--navy);
@@ -457,7 +488,7 @@ main {
 .btn-copy.copied { background: var(--ok); }
 
 .btn-reset {
-  height: 48px;
+  height: 50px;
   border-radius: 12px;
   border: 1px solid var(--border-strong);
   background: var(--surface);
@@ -468,7 +499,7 @@ main {
 }
 .btn-reset:hover { background: var(--surface-sub); color: var(--text); }
 
-/* 狀態通知橫幅 */
+/* 狀態通知 */
 .toast {
   position: fixed;
   bottom: 24px;
@@ -510,7 +541,7 @@ main {
 }
 
 @media (max-width: 560px) {
-  .detail-grid, .action-row { grid-template-columns: 1fr; }
+  .action-row { grid-template-columns: 1fr; }
 }
 </style>
 </head>
@@ -522,7 +553,7 @@ main {
       <div class="brand-badge">違</div>
       <div>
         <div class="brand-title">違停熱點快速通報</div>
-        <div class="brand-sub" id="dataSourceLabel">已載入內建熱點清單</div>
+        <div class="brand-sub" id="dataSourceLabel">已載入沙鹿熱點清單</div>
       </div>
     </div>
     <div>
@@ -538,50 +569,90 @@ main {
 </header>
 
 <main>
-  <!-- 步驟 1：熱點選擇（可搜尋＋下拉） -->
+  <!-- 步驟 1：單一地址 或 起訖區間地址（皆可搜尋＋下拉＋清除） -->
   <section class="card">
     <div class="card-header">
       <div class="step-title">
         <span class="step-num">1</span>
-        <span>選擇或搜尋違停熱點（店名 / 路名 / 門牌）</span>
+        <span>違停地點（單一地址 或 起迄區間）</span>
       </div>
       <span class="count-pill" id="spotCountPill">0 筆</span>
     </div>
 
-    <div class="combo-wrap" id="spotCombo">
-      <div class="combo-input-box">
-        <span class="combo-icon-search">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-          </svg>
-        </span>
-        <input
-          type="text"
-          id="spotSearchInput"
-          class="combo-input"
-          placeholder="輸入關鍵字搜尋（如：大同街、全家、沙田路）或點右側展開…"
-          autocomplete="off"
-        >
-        <div class="combo-controls">
-          <button type="button" class="combo-btn" id="clearSpotBtn" title="清除搜尋" style="display:none;">✕</button>
-          <button type="button" class="combo-btn" id="toggleSpotBtn" title="展開全部選單">▼</button>
-        </div>
+    <!-- 地址 1（起點 / 單一地點） -->
+    <div class="addr-slot">
+      <div class="slot-label-row">
+        <span class="slot-label"><span class="slot-tag">地址 1</span> 違停起點（或單一地址）</span>
       </div>
-      <div class="combo-dropdown" id="spotDropdown"></div>
+      <div class="combo-wrap" id="spotCombo1">
+        <div class="combo-input-box">
+          <span class="combo-icon-search">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </span>
+          <input
+            type="text"
+            id="spotInput1"
+            class="combo-input"
+            placeholder="搜尋店名或路名（例：何秋燕、沙田路53-5）或點 ▼ 選擇…"
+            autocomplete="off"
+          >
+          <div class="combo-controls">
+            <button type="button" class="combo-btn clear-btn" id="clearSpot1Btn" title="清除地址 1" style="display:none;">✕</button>
+            <button type="button" class="combo-btn" id="toggleSpot1Btn" title="展開選單">▼</button>
+          </div>
+        </div>
+        <div class="combo-dropdown" id="spotDropdown1"></div>
+      </div>
     </div>
 
-    <!-- 已選取熱點顯示卡 -->
-    <div id="selectedSpotBox" class="selected-spot-box empty">
-      尚未選取熱點，請從上方搜尋或下拉清單選擇地點
+    <!-- 區間連接與對調鈕 -->
+    <div class="range-connector">
+      <span>～ 至（若為路段區間請選地址 2）</span>
+      <button type="button" class="swap-addr-btn" onclick="swapSpots()" title="對調地址 1 與地址 2">⇅ 對調</button>
+    </div>
+
+    <!-- 地址 2（終點 / 選填） -->
+    <div class="addr-slot">
+      <div class="slot-label-row">
+        <span class="slot-label"><span class="slot-tag opt">地址 2（選填）</span> 違停終點（單一地址可留空）</span>
+      </div>
+      <div class="combo-wrap" id="spotCombo2">
+        <div class="combo-input-box">
+          <span class="combo-icon-search">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </span>
+          <input
+            type="text"
+            id="spotInput2"
+            class="combo-input"
+            placeholder="搜尋終點（例：肉圓清、沙田路63）或點 ▼ 選擇…"
+            autocomplete="off"
+          >
+          <div class="combo-controls">
+            <button type="button" class="combo-btn clear-btn" id="clearSpot2Btn" title="清除地址 2" style="display:none;">✕</button>
+            <button type="button" class="combo-btn" id="toggleSpot2Btn" title="展開選單">▼</button>
+          </div>
+        </div>
+        <div class="combo-dropdown" id="spotDropdown2"></div>
+      </div>
+    </div>
+
+    <!-- 已選地點摘要顯示 -->
+    <div id="selectedSummaryBox" class="selected-summary empty">
+      尚未選取地址，請於上方搜尋或下拉選擇（支援單點或起迄區間）
     </div>
   </section>
 
-  <!-- 步驟 2：違停樣態選擇（可搜尋＋下拉＋快捷多選） -->
+  <!-- 步驟 2：違停樣態選擇 -->
   <section class="card">
     <div class="card-header">
       <div class="step-title">
         <span class="step-num">2</span>
-        <span>選擇違停樣態與現場狀況（可複選）</span>
+        <span>違停樣態與現場狀況（可複選）</span>
       </div>
       <span class="count-pill" id="violCountPill">0 項</span>
     </div>
@@ -597,53 +668,30 @@ main {
           type="text"
           id="violSearchInput"
           class="combo-input"
-          placeholder="搜尋違停類型（如：併排、人行道、公車、轉角）或點右側展開…"
+          placeholder="搜尋違停類型（如：併排、人行道、公車、轉角）或點 ▼ 展開…"
           autocomplete="off"
         >
         <div class="combo-controls">
-          <button type="button" class="combo-btn" id="clearViolBtn" title="清除搜尋" style="display:none;">✕</button>
+          <button type="button" class="combo-btn clear-btn" id="clearViolBtn" title="清除搜尋" style="display:none;">✕</button>
           <button type="button" class="combo-btn" id="toggleViolBtn" title="展開違停清單">▼</button>
         </div>
       </div>
       <div class="combo-dropdown" id="violDropdown"></div>
     </div>
 
-    <!-- 快捷點選膠囊列 -->
     <div class="tag-cloud" id="violTagCloud"></div>
   </section>
 
-  <!-- 步驟 3：時間與車牌補充 -->
-  <section class="card">
-    <div class="card-header">
-      <div class="step-title">
-        <span class="step-num">3</span>
-        <span>現場時間與車輛資訊（選填）</span>
-      </div>
-      <button type="button" class="link-btn" onclick="updateNowTime()">更新為現在時間</button>
-    </div>
-
-    <div class="detail-grid">
-      <div class="field">
-        <label>發現時間</label>
-        <input type="text" id="timeInput" class="text-input" style="font-family:var(--mono);">
-      </div>
-      <div class="field">
-        <label>車牌號碼 / 車輛特徵</label>
-        <input type="text" id="plateInput" class="text-input plate-input" placeholder="例如：ABC-1234 白色休旅車">
-      </div>
-    </div>
-  </section>
-
-  <!-- 步驟 4：一鍵複製通報文案 -->
+  <!-- 步驟 3：通報內容預覽與複製 -->
   <section class="card output-card">
     <div class="card-header">
       <div class="step-title">
-        <span class="step-num">4</span>
-        <span>通報內容預覽（可直接編輯）</span>
+        <span class="step-num">3</span>
+        <span>通報內容預覽（可直接修改）</span>
       </div>
     </div>
 
-    <textarea id="outputText" class="preview-textarea" placeholder="選取熱點與違停樣態後，系統將自動產生完整通報文字…"></textarea>
+    <textarea id="outputText" class="preview-textarea" placeholder="選取地址與違停樣態後，自動產生通報文字…"></textarea>
 
     <div class="action-row">
       <button type="button" class="btn-copy" id="copyBtn" onclick="copyReport()">
@@ -652,12 +700,12 @@ main {
         </svg>
         <span id="copyBtnText">一鍵複製通報內容</span>
       </button>
-      <button type="button" class="btn-reset" onclick="resetForm()">清空重填</button>
+      <button type="button" class="btn-reset" onclick="resetForm()">全部清除</button>
     </div>
   </section>
 
   <div class="footer-tools">
-    <span>支援雙分頁 Excel 自動解析（01 熱點 / 02 樣態）</span>
+    <span>支援雙分頁 Excel 匯入（01 熱點 / 02 樣態）</span>
     <button type="button" class="link-btn" onclick="restoreDefaultData()">還原預設清單</button>
   </div>
 </main>
@@ -713,7 +761,8 @@ const DEFAULT_VIOLATIONS = [
 // ── 狀態管理 ──────────────────────────────────────────────────
 let spotsList = [];
 let violationsList = [];
-let selectedSpot = null;
+let selectedSpot1 = null;
+let selectedSpot2 = null;
 let selectedViolations = new Set();
 
 const $ = id => document.getElementById(id);
@@ -723,7 +772,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(el._timer);
-  el._timer = setTimeout(() => el.classList.remove('show'), 2400);
+  el._timer = setTimeout(() => el.classList.remove('show'), 2300);
 }
 
 function escapeHTML(str) {
@@ -732,7 +781,6 @@ function escapeHTML(str) {
   }[c]));
 }
 
-// 關鍵字高亮顯示
 function highlightText(text, query) {
   const safeText = escapeHTML(text);
   if (!query) return safeText;
@@ -750,7 +798,7 @@ function loadSavedData() {
 
     spotsList = Array.isArray(savedSpots) && savedSpots.length ? savedSpots : [...DEFAULT_SPOTS];
     violationsList = Array.isArray(savedViols) && savedViols.length ? savedViols : [...DEFAULT_VIOLATIONS];
-    $('dataSourceLabel').textContent = sourceName ? `來源：${sourceName}` : '已載入內建沙鹿熱點清單';
+    $('dataSourceLabel').textContent = sourceName ? `來源：${sourceName}` : '已載入沙鹿熱點清單';
   } catch {
     spotsList = [...DEFAULT_SPOTS];
     violationsList = [...DEFAULT_VIOLATIONS];
@@ -761,9 +809,11 @@ function loadSavedData() {
 function refreshUI() {
   $('spotCountPill').textContent = `${spotsList.length} 筆熱點`;
   $('violCountPill').textContent = `${violationsList.length} 項樣態`;
-  renderSpotDropdown($('spotSearchInput').value.trim());
+  renderSpotDropdown(1, '');
+  renderSpotDropdown(2, '');
   renderViolDropdown($('violSearchInput').value.trim());
   renderViolTagCloud();
+  renderSelectedSummary();
   updateOutputText();
 }
 
@@ -772,10 +822,9 @@ function restoreDefaultData() {
   localStorage.removeItem('hotspot_spots_v1');
   localStorage.removeItem('hotspot_viols_v1');
   localStorage.removeItem('hotspot_source_name');
-  selectedSpot = null;
+  clearSpot(1, false);
+  clearSpot(2, false);
   selectedViolations.clear();
-  $('spotSearchInput').value = '';
-  renderSelectedSpot();
   loadSavedData();
   showToast('✓ 已還原為預設清單');
 }
@@ -795,7 +844,7 @@ $('excelInput').addEventListener('change', function(e) {
       const data = new Uint8Array(evt.target.result);
       const wb = XLSX.read(data, { type: 'array' });
 
-      // 1. 解析第一個分頁（熱點：店名 / 地址）
+      // 分頁 1：熱點（店名 / 地址）
       const sheet1Name = wb.SheetNames[0];
       const rows1 = XLSX.utils.sheet_to_json(wb.Sheets[sheet1Name], { defval: '' });
       const parsedSpots = [];
@@ -803,7 +852,6 @@ $('excelInput').addEventListener('change', function(e) {
 
       rows1.forEach(row => {
         const keys = Object.keys(row);
-        // 支援欄位名稱為「店名/地址」或位置第1、2欄
         const nameKey = keys.find(k => /店名|名稱|地點|地標|熱點/.test(k)) || keys[0];
         const addrKey = keys.find(k => /地址|路名|位置/.test(k)) || keys[1];
 
@@ -815,13 +863,10 @@ $('excelInput').addEventListener('change', function(e) {
         if (seenSpotKeys.has(uniqKey)) return;
         seenSpotKeys.add(uniqKey);
 
-        parsedSpots.push({
-          name: name || address,
-          address: address || ''
-        });
+        parsedSpots.push({ name: name || address, address: address || '' });
       });
 
-      // 2. 解析第二個分頁（違停樣態，無標題列設計，從第1列開始全抓）
+      // 分頁 2：違停樣態
       let parsedViols = [];
       if (wb.SheetNames.length >= 2) {
         const sheet2Name = wb.SheetNames[1];
@@ -836,26 +881,21 @@ $('excelInput').addEventListener('change', function(e) {
         });
       }
 
-      if (!parsedSpots.length) {
-        throw new Error('第一個分頁找不到有效的店名或地址資料。');
-      }
+      if (!parsedSpots.length) throw new Error('第一個分頁找不到有效的店名或地址資料。');
 
       spotsList = parsedSpots;
-      if (parsedViols.length) {
-        violationsList = parsedViols;
-      }
+      if (parsedViols.length) violationsList = parsedViols;
 
       localStorage.setItem('hotspot_spots_v1', JSON.stringify(spotsList));
       localStorage.setItem('hotspot_viols_v1', JSON.stringify(violationsList));
       localStorage.setItem('hotspot_source_name', file.name);
 
       $('dataSourceLabel').textContent = `來源：${file.name}`;
-      selectedSpot = null;
+      clearSpot(1, false);
+      clearSpot(2, false);
       selectedViolations.clear();
-      $('spotSearchInput').value = '';
-      renderSelectedSpot();
       refreshUI();
-      showToast(`✅ 匯入成功！共 ${spotsList.length} 筆熱點、${violationsList.length} 項違停樣態`);
+      showToast(`✅ 匯入成功！共 ${spotsList.length} 筆熱點、${violationsList.length} 項樣態`);
     } catch (err) {
       alert('❌ Excel 匯入失敗：' + err.message);
     }
@@ -864,28 +904,71 @@ $('excelInput').addEventListener('change', function(e) {
   reader.readAsArrayBuffer(file);
 });
 
-// ── 熱點搜尋＋下拉選單邏輯 ────────────────────────────────────
-const spotInput = $('spotSearchInput');
-const spotDropdown = $('spotDropdown');
-const clearSpotBtn = $('clearSpotBtn');
+// ── 雙地址搜尋＋下拉選單邏輯 ──────────────────────────────────
+function setupSpotCombobox(slotNum) {
+  const input = $(`spotInput${slotNum}`);
+  const dropdown = $(`spotDropdown${slotNum}`);
+  const clearBtn = $(`clearSpot${slotNum}Btn`);
+  const toggleBtn = $(`toggleSpot${slotNum}Btn`);
 
-function renderSpotDropdown(query = '') {
+  input.addEventListener('focus', () => {
+    const currentObj = slotNum === 1 ? selectedSpot1 : selectedSpot2;
+    const currentFull = currentObj ? `${currentObj.name}（${currentObj.address}）` : '';
+    const query = input.value === currentFull ? '' : input.value.trim();
+    renderSpotDropdown(slotNum, query);
+    dropdown.classList.add('open');
+  });
+
+  input.addEventListener('input', () => {
+    const val = input.value.trim();
+    // 若使用者手動修改文字，解除已鎖定樣式並更新清除鈕狀態
+    if (slotNum === 1) selectedSpot1 = null;
+    else selectedSpot2 = null;
+    input.classList.remove('has-value');
+    clearBtn.style.display = val ? 'grid' : 'none';
+    renderSpotDropdown(slotNum, val);
+    dropdown.classList.add('open');
+    renderSelectedSummary();
+    updateOutputText();
+  });
+
+  toggleBtn.addEventListener('click', () => {
+    if (dropdown.classList.contains('open')) {
+      dropdown.classList.remove('open');
+    } else {
+      renderSpotDropdown(slotNum, '');
+      dropdown.classList.add('open');
+      input.focus();
+    }
+  });
+
+  clearBtn.addEventListener('click', () => {
+    clearSpot(slotNum, true);
+  });
+}
+
+function renderSpotDropdown(slotNum, query = '') {
+  const dropdown = $(`spotDropdown${slotNum}`);
+  const clearBtn = $(`clearSpot${slotNum}Btn`);
+  const input = $(`spotInput${slotNum}`);
+  const currentObj = slotNum === 1 ? selectedSpot1 : selectedSpot2;
+
   const q = query.toLowerCase();
   const filtered = q
     ? spotsList.filter(s => s.name.toLowerCase().includes(q) || s.address.toLowerCase().includes(q))
     : spotsList;
 
-  clearSpotBtn.style.display = query ? 'grid' : 'none';
+  clearBtn.style.display = (input.value.trim() || currentObj) ? 'grid' : 'none';
 
   if (!filtered.length) {
-    spotDropdown.innerHTML = `<div class="combo-empty">找不到符合「${escapeHTML(query)}」的熱點</div>`;
+    dropdown.innerHTML = `<div class="combo-empty">找不到符合「${escapeHTML(query)}」的熱點</div>`;
     return;
   }
 
-  spotDropdown.innerHTML = filtered.map((item, idx) => {
-    const isSelected = selectedSpot && selectedSpot.name === item.name && selectedSpot.address === item.address;
+  dropdown.innerHTML = filtered.map(item => {
+    const isSelected = currentObj && currentObj.name === item.name && currentObj.address === item.address;
     return `
-      <div class="combo-item ${isSelected ? 'active' : ''}" data-idx="${idx}">
+      <div class="combo-item ${isSelected ? 'active' : ''}">
         <div>
           <div class="combo-item-main">${highlightText(item.name, query)}</div>
           <div class="combo-item-sub">${highlightText(item.address, query)}</div>
@@ -894,75 +977,124 @@ function renderSpotDropdown(query = '') {
       </div>`;
   }).join('');
 
-  // 綁定點擊選取
-  spotDropdown.querySelectorAll('.combo-item').forEach((el, i) => {
+  dropdown.querySelectorAll('.combo-item').forEach((el, i) => {
     el.addEventListener('mousedown', e => {
       e.preventDefault();
-      selectSpot(filtered[i]);
+      selectSpot(slotNum, filtered[i]);
     });
   });
 }
 
-function selectSpot(spot) {
-  selectedSpot = spot;
-  spotInput.value = `${spot.name}（${spot.address}）`;
-  clearSpotBtn.style.display = 'grid';
-  spotDropdown.classList.remove('open');
-  renderSelectedSpot();
+function selectSpot(slotNum, spot) {
+  const input = $(`spotInput${slotNum}`);
+  const dropdown = $(`spotDropdown${slotNum}`);
+  const clearBtn = $(`clearSpot${slotNum}Btn`);
+
+  if (slotNum === 1) selectedSpot1 = spot;
+  else selectedSpot2 = spot;
+
+  input.value = `${spot.name}（${spot.address}）`;
+  input.classList.add('has-value');
+  clearBtn.style.display = 'grid';
+  dropdown.classList.remove('open');
+
+  renderSelectedSummary();
   updateOutputText();
 }
 
-function renderSelectedSpot() {
-  const box = $('selectedSpotBox');
-  if (!selectedSpot) {
-    box.className = 'selected-spot-box empty';
-    box.innerHTML = '尚未選取熱點，請從上方搜尋或下拉清單選擇地點';
+function clearSpot(slotNum, reopenAndFocus = false) {
+  const input = $(`spotInput${slotNum}`);
+  const dropdown = $(`spotDropdown${slotNum}`);
+  const clearBtn = $(`clearSpot${slotNum}Btn`);
+
+  if (slotNum === 1) selectedSpot1 = null;
+  else selectedSpot2 = null;
+
+  input.value = '';
+  input.classList.remove('has-value');
+  clearBtn.style.display = 'none';
+
+  renderSelectedSummary();
+  updateOutputText();
+
+  if (reopenAndFocus) {
+    renderSpotDropdown(slotNum, '');
+    dropdown.classList.add('open');
+    input.focus();
+  } else {
+    dropdown.classList.remove('open');
+  }
+}
+
+function swapSpots() {
+  if (!selectedSpot1 && !selectedSpot2) return;
+  const temp = selectedSpot1;
+  selectedSpot1 = selectedSpot2;
+  selectedSpot2 = temp;
+
+  [1, 2].forEach(num => {
+    const obj = num === 1 ? selectedSpot1 : selectedSpot2;
+    const input = $(`spotInput${num}`);
+    const clearBtn = $(`clearSpot${num}Btn`);
+    if (obj) {
+      input.value = `${obj.name}（${obj.address}）`;
+      input.classList.add('has-value');
+      clearBtn.style.display = 'grid';
+    } else {
+      input.value = '';
+      input.classList.remove('has-value');
+      clearBtn.style.display = 'none';
+    }
+  });
+
+  renderSelectedSummary();
+  updateOutputText();
+  showToast('⇅ 已對調起訖地址');
+}
+
+function formatLocationDisplay() {
+  // 若有從選單選取則使用標準物件；若使用者純手動輸入未點選單也相容
+  const raw1 = $('spotInput1').value.trim();
+  const raw2 = $('spotInput2').value.trim();
+
+  const p1 = selectedSpot1 || (raw1 ? { name: '', address: raw1 } : null);
+  const p2 = selectedSpot2 || (raw2 ? { name: '', address: raw2 } : null);
+
+  if (!p1 && !p2) return null;
+
+  if (p1 && p2) {
+    const addrText = `${p1.address}～${p2.address}`;
+    const storeText = [p1.name, p2.name].filter(Boolean).join(' ～ ');
+    return { addrText, storeText, mapQuery: `${p1.address} ${p1.name}` };
+  }
+
+  const single = p1 || p2;
+  return {
+    addrText: single.address,
+    storeText: single.name,
+    mapQuery: `${single.address} ${single.name}`
+  };
+}
+
+function renderSelectedSummary() {
+  const box = $('selectedSummaryBox');
+  const loc = formatLocationDisplay();
+
+  if (!loc) {
+    box.className = 'selected-summary empty';
+    box.innerHTML = '尚未選取地址，請於上方搜尋或下拉選擇（支援單點或起迄區間）';
     return;
   }
-  box.className = 'selected-spot-box';
-  const mapQuery = encodeURIComponent(`${selectedSpot.address} ${selectedSpot.name}`);
+
+  box.className = 'selected-summary';
   box.innerHTML = `
     <div>
-      <div class="spot-name">📍 ${escapeHTML(selectedSpot.name)}</div>
-      <div class="spot-addr">${escapeHTML(selectedSpot.address)}</div>
+      <div class="sum-addr-text">📍 ${escapeHTML(loc.addrText)}</div>
+      ${loc.storeText ? `<div class="sum-store-hint">地標參考：${escapeHTML(loc.storeText)}</div>` : ''}
     </div>
-    <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${mapQuery}" target="_blank" rel="noopener">地圖檢視 ↗</a>
+    <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc.mapQuery)}" target="_blank" rel="noopener">地圖 ↗</a>
   `;
 }
-
-spotInput.addEventListener('focus', () => {
-  // 若輸入框內是已選完整格式，展開全部方便重新挑選
-  const currentFull = selectedSpot ? `${selectedSpot.name}（${selectedSpot.address}）` : '';
-  const query = spotInput.value === currentFull ? '' : spotInput.value.trim();
-  renderSpotDropdown(query);
-  spotDropdown.classList.add('open');
-});
-
-spotInput.addEventListener('input', () => {
-  renderSpotDropdown(spotInput.value.trim());
-  spotDropdown.classList.add('open');
-});
-
-$('toggleSpotBtn').addEventListener('click', () => {
-  if (spotDropdown.classList.contains('open')) {
-    spotDropdown.classList.remove('open');
-  } else {
-    renderSpotDropdown('');
-    spotDropdown.classList.add('open');
-    spotInput.focus();
-  }
-});
-
-clearSpotBtn.addEventListener('click', () => {
-  spotInput.value = '';
-  selectedSpot = null;
-  clearSpotBtn.style.display = 'none';
-  renderSelectedSpot();
-  renderSpotDropdown('');
-  spotDropdown.classList.add('open');
-  spotInput.focus();
-  updateOutputText();
-});
 
 // ── 違停樣態搜尋＋下拉＋快捷多選邏輯 ──────────────────────────
 const violInput = $('violSearchInput');
@@ -1055,57 +1187,39 @@ clearViolBtn.addEventListener('click', () => {
   violInput.focus();
 });
 
-// 點擊頁面空白處關閉下拉選單
+// 點擊頁面空白處關閉所有下拉選單
 document.addEventListener('click', e => {
-  if (!$('spotCombo').contains(e.target)) spotDropdown.classList.remove('open');
+  if (!$('spotCombo1').contains(e.target)) $('spotDropdown1').classList.remove('open');
+  if (!$('spotCombo2').contains(e.target)) $('spotDropdown2').classList.remove('open');
   if (!$('violCombo').contains(e.target)) violDropdown.classList.remove('open');
 });
 
-// ── 時間與通報文案生成 ────────────────────────────────────────
-function updateNowTime() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  const hh = String(now.getHours()).padStart(2, '0');
-  const mm = String(now.getMinutes()).padStart(2, '0');
-  $('timeInput').value = `${y}/${m}/${d} ${hh}:${mm}`;
-  updateOutputText();
-}
-
+// ── 生成精簡通報文案 ──────────────────────────────────────────
 function updateOutputText() {
-  const timeVal = $('timeInput').value.trim();
-  const plateVal = $('plateInput').value.trim();
+  const loc = formatLocationDisplay();
   const violArr = [...selectedViolations];
 
-  if (!selectedSpot && !violArr.length && !plateVal) {
+  if (!loc && !violArr.length) {
     $('outputText').value = '';
     return;
   }
 
   const lines = [];
-  if (timeVal) lines.push(`【通報時間】${timeVal}`);
-  if (selectedSpot) {
-    lines.push(`【違停地點】${selectedSpot.address}（${selectedSpot.name}前）`);
-  }
-  if (plateVal) {
-    lines.push(`【違規車輛】${plateVal}`);
+  if (loc) {
+    const storeSuffix = loc.storeText ? `（${loc.storeText}）` : '';
+    lines.push(`地點：${loc.addrText}${storeSuffix}`);
   }
   if (violArr.length) {
-    lines.push(`【違規樣態】${violArr.join('、')}`);
+    lines.push(`狀況：${violArr.join('、')}`);
   }
-  lines.push('【說明】該處車輛違規停放影響通行安全，請派員前往取締排除，謝謝。');
 
   $('outputText').value = lines.join('\n');
 }
 
-$('timeInput').addEventListener('input', updateOutputText);
-$('plateInput').addEventListener('input', updateOutputText);
-
 async function copyReport() {
   const text = $('outputText').value.trim();
   if (!text) {
-    showToast('⚠️ 請先選擇熱點或違停樣態');
+    showToast('⚠️ 請先選擇地址或違停樣態');
     return;
   }
   try {
@@ -1114,7 +1228,7 @@ async function copyReport() {
     const lbl = $('copyBtnText');
     btn.classList.add('copied');
     lbl.textContent = '✓ 已複製到剪貼簿！';
-    showToast('✅ 通報文字已複製，可直接貼上發送');
+    showToast('✅ 通報內容已複製');
     setTimeout(() => {
       btn.classList.remove('copied');
       lbl.textContent = '一鍵複製通報內容';
@@ -1122,27 +1236,24 @@ async function copyReport() {
   } catch {
     $('outputText').select();
     document.execCommand('copy');
-    showToast('✅ 已複製通報文字');
+    showToast('✅ 已複製通報內容');
   }
 }
 
 function resetForm() {
-  selectedSpot = null;
+  clearSpot(1, false);
+  clearSpot(2, false);
   selectedViolations.clear();
-  $('spotSearchInput').value = '';
-  $('violSearchInput').value = '';
-  $('plateInput').value = '';
-  clearSpotBtn.style.display = 'none';
+  violInput.value = '';
   clearViolBtn.style.display = 'none';
-  renderSelectedSpot();
   renderViolTagCloud();
-  updateNowTime();
   $('outputText').value = '';
-  showToast('已清空表單');
+  showToast('已全部清除');
 }
 
 // 啟動初始化
-updateNowTime();
+setupSpotCombobox(1);
+setupSpotCombobox(2);
 loadSavedData();
 </script>
 </body>
