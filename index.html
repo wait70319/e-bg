@@ -25,6 +25,10 @@
   --amber-bg: #FFFBEB;
   --amber-bd: #FDE68A;
 
+  --star: #F59E0B;
+  --star-bg: #FEF9C3;
+  --star-bd: #FDE047;
+
   --sms: #0284C7;
   --sms-hover: #0369A1;
   --sms-bg: #F0F9FF;
@@ -168,6 +172,51 @@ main {
   border: 1px solid var(--border);
   padding: 3px 9px;
   border-radius: 999px;
+}
+
+/* 常用熱點列 */
+.fav-section {
+  background: #FFFDF5;
+  border: 1px solid var(--star-bd);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+.fav-header {
+  font-size: 12px;
+  font-weight: 800;
+  color: #92400E;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fav-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.fav-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--star-bd);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.fav-chip:hover {
+  background: var(--star-bg);
+  border-color: var(--star);
+}
+.fav-chip .star-mark {
+  color: var(--star);
+  font-size: 13px;
 }
 
 /* 地址選擇區塊 */
@@ -366,7 +415,7 @@ main {
   font-size: 13px;
 }
 
-/* 已選地點摘要卡 */
+/* 已選地點摘要與單星星加入常用按鈕 */
 .selected-summary {
   margin-top: 14px;
   padding: 12px 14px;
@@ -395,9 +444,40 @@ main {
   color: var(--text-sub);
   margin-top: 2px;
 }
+.summary-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.star-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: #FFFFFF;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all 0.15s;
+}
+.star-btn:hover {
+  border-color: var(--star);
+  color: var(--star);
+  background: var(--star-bg);
+}
+.star-btn.is-fav {
+  background: var(--star-bg);
+  border-color: var(--star);
+  color: var(--star);
+  box-shadow: 0 2px 6px rgba(245, 158, 11, 0.25);
+}
 .map-link {
-  padding: 7px 11px;
-  border-radius: 8px;
+  padding: 8px 11px;
+  border-radius: 9px;
   background: #FFF;
   border: 1px solid var(--navy-bd);
   color: var(--navy);
@@ -405,7 +485,6 @@ main {
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
-  flex-shrink: 0;
 }
 .map-link:hover {
   background: var(--navy);
@@ -521,7 +600,6 @@ main {
   gap: 7px;
   box-shadow: 0 6px 16px -4px rgba(2, 132, 199, 0.38);
   transition: background 0.15s, transform 0.1s;
-  text-decoration: none;
 }
 .btn-sms:hover { background: var(--sms-hover); }
 .btn-sms:active { transform: scale(0.99); }
@@ -598,6 +676,7 @@ main {
   font-size: 12px;
   cursor: pointer;
 }
+.hide { display: none !important; }
 
 @media (max-width: 600px) {
   .action-row { grid-template-columns: 1fr 1fr; }
@@ -629,7 +708,7 @@ main {
 </header>
 
 <main>
-  <!-- 步驟 1：單一地址 或 起訖區間地址（皆可搜尋＋下拉＋清除） -->
+  <!-- 步驟 1：單一地址 或 起訖區間地址（皆可搜尋＋下拉＋清除＋常用★） -->
   <section class="card">
     <div class="card-header">
       <div class="step-title">
@@ -637,6 +716,14 @@ main {
         <span>違停地點（單一地址 或 起迄區間）</span>
       </div>
       <span class="count-pill" id="spotCountPill">0 筆</span>
+    </div>
+
+    <!-- 常用熱點快捷列 -->
+    <div id="favSection" class="fav-section hide">
+      <div class="fav-header">
+        <span><span style="color:var(--star);">★</span> 常用違停熱點（點選快速帶入）</span>
+      </div>
+      <div id="favList" class="fav-list"></div>
     </div>
 
     <!-- 地址 1（起點 / 單一地點） -->
@@ -701,7 +788,7 @@ main {
       </div>
     </div>
 
-    <!-- 已選地點摘要顯示 -->
+    <!-- 已選地點摘要顯示 ＋ 單星星加入常用 -->
     <div id="selectedSummaryBox" class="selected-summary empty">
       尚未選取地址，請於上方搜尋或下拉選擇（支援單點或起迄區間）
     </div>
@@ -712,7 +799,7 @@ main {
     <div class="card-header">
       <div class="step-title">
         <span class="step-num">2</span>
-        <span>違停樣態（可複選）</span>
+        <span>違停樣態與現場狀況（可複選）</span>
       </div>
       <span class="count-pill" id="violCountPill">0 項</span>
     </div>
@@ -843,6 +930,7 @@ const DEFAULT_VIOLATIONS = [
 // ── 狀態管理 ──────────────────────────────────────────────────
 let spotsList = [];
 let violationsList = [];
+let favoriteLocations = []; // 每筆: { key, addrText, storeText, mapQuery, spot1, spot2 }
 let selectedSpot1 = null;
 let selectedSpot2 = null;
 let selectedViolations = new Set();
@@ -876,16 +964,19 @@ function loadSavedData() {
   try {
     const savedSpots = JSON.parse(localStorage.getItem('hotspot_spots_v1'));
     const savedViols = JSON.parse(localStorage.getItem('hotspot_viols_v1'));
+    const savedFavs = JSON.parse(localStorage.getItem('hotspot_favs_v1'));
     const sourceName = localStorage.getItem('hotspot_source_name');
     const savedPhone = localStorage.getItem('hotspot_sms_phone');
 
     spotsList = Array.isArray(savedSpots) && savedSpots.length ? savedSpots : [...DEFAULT_SPOTS];
     violationsList = Array.isArray(savedViols) && savedViols.length ? savedViols : [...DEFAULT_VIOLATIONS];
+    favoriteLocations = Array.isArray(savedFavs) ? savedFavs : [];
     $('dataSourceLabel').textContent = sourceName ? `來源：${sourceName}` : '已載入沙鹿熱點清單';
     if (savedPhone) $('smsPhoneInput').value = savedPhone;
   } catch {
     spotsList = [...DEFAULT_SPOTS];
     violationsList = [...DEFAULT_VIOLATIONS];
+    favoriteLocations = [];
   }
   refreshUI();
 }
@@ -893,12 +984,89 @@ function loadSavedData() {
 function refreshUI() {
   $('spotCountPill').textContent = `${spotsList.length} 筆熱點`;
   $('violCountPill').textContent = `${violationsList.length} 項樣態`;
+  renderFavoriteSection();
   renderSpotDropdown(1, '');
   renderSpotDropdown(2, '');
   renderViolDropdown($('violSearchInput').value.trim());
   renderViolTagCloud();
   renderSelectedSummary();
   updateOutputText();
+}
+
+// ── 常用違停地點（★ 單星星）管理 ──────────────────────────
+function saveFavorites() {
+  localStorage.setItem('hotspot_favs_v1', JSON.stringify(favoriteLocations));
+}
+
+function toggleFavoriteCurrentLocation() {
+  const loc = formatLocationDisplay();
+  if (!loc) return;
+
+  const idx = favoriteLocations.findIndex(f => f.key === loc.key);
+  if (idx >= 0) {
+    favoriteLocations.splice(idx, 1);
+    saveFavorites();
+    renderFavoriteSection();
+    renderSelectedSummary();
+    showToast('☆ 已從常用熱點移除');
+  } else {
+    favoriteLocations.unshift(loc);
+    saveFavorites();
+    renderFavoriteSection();
+    renderSelectedSummary();
+    showToast('★ 已加入常用違停熱點');
+  }
+}
+
+function applyFavoriteLocation(fav) {
+  clearSpot(1, false);
+  clearSpot(2, false);
+
+  if (fav.spot1) {
+    selectedSpot1 = fav.spot1;
+    $('spotInput1').value = `${fav.spot1.name}（${fav.spot1.address}）`;
+    $('spotInput1').classList.add('has-value');
+    $('clearSpot1Btn').style.display = 'grid';
+  } else if (fav.addrText && !fav.addrText.includes('～')) {
+    $('spotInput1').value = fav.addrText;
+    $('clearSpot1Btn').style.display = 'grid';
+  }
+
+  if (fav.spot2) {
+    selectedSpot2 = fav.spot2;
+    $('spotInput2').value = `${fav.spot2.name}（${fav.spot2.address}）`;
+    $('spotInput2').classList.add('has-value');
+    $('clearSpot2Btn').style.display = 'grid';
+  }
+
+  renderSelectedSummary();
+  updateOutputText();
+  showToast(`★ 已帶入常用地點：${fav.storeText || fav.addrText}`);
+}
+
+function renderFavoriteSection() {
+  const sec = $('favSection');
+  const list = $('favList');
+  if (!favoriteLocations.length) {
+    sec.classList.add('hide');
+    list.innerHTML = '';
+    return;
+  }
+  sec.classList.remove('hide');
+  list.innerHTML = favoriteLocations.map((fav, i) => {
+    const label = fav.storeText ? `${fav.storeText}` : fav.addrText;
+    return `<button type="button" class="fav-chip" data-fav-idx="${i}" title="${escapeHTML(fav.addrText)}">
+      <span class="star-mark">★</span>
+      <span>${escapeHTML(label)}</span>
+    </button>`;
+  }).join('');
+
+  list.querySelectorAll('.fav-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = favoriteLocations[Number(btn.dataset.favIdx)];
+      if (item) applyFavoriteLocation(item);
+    });
+  });
 }
 
 function resetSmsPhone() {
@@ -1155,14 +1323,24 @@ function formatLocationDisplay() {
   if (p1 && p2) {
     const addrText = `${p1.address}～${p2.address}`;
     const storeText = [p1.name, p2.name].filter(Boolean).join(' ～ ');
-    return { addrText, storeText, mapQuery: `${p1.address} ${p1.name}` };
+    return {
+      key: `${p1.address}|${p2.address}|${p1.name}|${p2.name}`,
+      addrText,
+      storeText,
+      mapQuery: `${p1.address} ${p1.name}`,
+      spot1: selectedSpot1,
+      spot2: selectedSpot2
+    };
   }
 
   const single = p1 || p2;
   return {
+    key: `${single.address}|${single.name}`,
     addrText: single.address,
     storeText: single.name,
-    mapQuery: `${single.address} ${single.name}`
+    mapQuery: `${single.address} ${single.name}`,
+    spot1: selectedSpot1 || selectedSpot2,
+    spot2: null
   };
 }
 
@@ -1176,13 +1354,22 @@ function renderSelectedSummary() {
     return;
   }
 
+  const isFav = favoriteLocations.some(f => f.key === loc.key);
   box.className = 'selected-summary';
   box.innerHTML = `
     <div>
       <div class="sum-addr-text">📍 ${escapeHTML(loc.addrText)}</div>
       ${loc.storeText ? `<div class="sum-store-hint">地標參考：${escapeHTML(loc.storeText)}</div>` : ''}
     </div>
-    <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc.mapQuery)}" target="_blank" rel="noopener">地圖 ↗</a>
+    <div class="summary-btns">
+      <button
+        type="button"
+        class="star-btn ${isFav ? 'is-fav' : ''}"
+        onclick="toggleFavoriteCurrentLocation()"
+        title="${isFav ? '取消常用' : '加入常用熱點'}"
+      >★</button>
+      <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc.mapQuery)}" target="_blank" rel="noopener">地圖 ↗</a>
+    </div>
   `;
 }
 
@@ -1283,7 +1470,7 @@ document.addEventListener('click', e => {
   if (!$('violCombo').contains(e.target)) violDropdown.classList.remove('open');
 });
 
-// ── 通報文案生成、複製與簡訊喚起 ──────────────────────────────
+// ── 通報文案生成（省略「地點」與「狀況」字樣）、複製與簡訊喚起 ──
 function updateOutputText() {
   const loc = formatLocationDisplay();
   const violArr = [...selectedViolations];
@@ -1296,10 +1483,10 @@ function updateOutputText() {
   const lines = [];
   if (loc) {
     const storeSuffix = loc.storeText ? `（${loc.storeText}）` : '';
-    lines.push(`地點：${loc.addrText}${storeSuffix}`);
+    lines.push(`${loc.addrText}${storeSuffix}`);
   }
   if (violArr.length) {
-    lines.push(`狀況：${violArr.join('、')}`);
+    lines.push(`${violArr.join('、')}`);
   }
 
   $('outputText').value = lines.join('\n');
@@ -1319,7 +1506,6 @@ function sendViaSMS() {
     return;
   }
 
-  // 同步複製一份到剪貼簿，避免部分系統開起簡訊未自動帶入 body 時仍可貼上
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(bodyText).catch(() => {});
   }
